@@ -26,8 +26,12 @@ using System.Linq;
 using System.Text;
 using Tomlyn;
 using Tomlyn.Model;
+using Tomlyn.Serialization;
 
 namespace CollectiveModdingToolkit.Services;
+
+[TomlSerializable(typeof(TomlTable))]
+internal sealed partial class TomlFileContext : TomlSerializerContext;
 
 /// <summary>A parsed TOML file. See <see cref="ISettingsFile" /> for how it's addressed.</summary>
 public sealed class TomlFile : ISettingsFile
@@ -57,7 +61,7 @@ public sealed class TomlFile : ISettingsFile
 	/// <exception cref="UnauthorizedAccessException" />
 	/// <exception cref="TomlException" />
 	public static TomlFile Read(string path) =>
-		new(TomlSerializer.Deserialize<TomlTable>(File.ReadAllText(path, Encoding.UTF8)) ??
+		new(TomlSerializer.Deserialize(File.ReadAllText(path, Encoding.UTF8), TomlFileContext.Default.TomlTable) ??
 		    throw new TomlException("The file is empty."), path);
 
 	/// <summary>
