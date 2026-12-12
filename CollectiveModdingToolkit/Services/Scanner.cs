@@ -604,8 +604,8 @@ public static partial class Scanner
 				CheckTexture(problems, game, manager, entry, options);
 		}
 
-		if (options.MaterialIssues && root == "materials" &&
-		    ext is "bgsm" or "bgem" or "json")
+		if (options.MaterialIssues &&
+		    (ext is "bgsm" or "bgem" || (root == "materials" && ext is "json")))
 			CheckMaterial(c, entry, relative, inner, exists);
 
 		if (!options.WrongFormat) return;
