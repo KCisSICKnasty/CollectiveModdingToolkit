@@ -51,6 +51,7 @@ public sealed class ModuleCheckContext : IDisposable
 	private readonly List<IFallout4ModGetter> _loaded = [];
 	private readonly Dictionary<string, IFallout4ModGetter> _mods = new(StringComparer.OrdinalIgnoreCase);
 	private readonly Dictionary<string, int> _order = new(StringComparer.OrdinalIgnoreCase);
+	private Dictionary<string, (int Index, bool IsLight)>? _slots;
 
 	private ModuleCheckContext(Game game)
 	{
@@ -111,6 +112,33 @@ public sealed class ModuleCheckContext : IDisposable
 		var isMaster = _mods.TryGetValue(name, out var mod) &&
 		               mod.ModHeader.Flags.HasFlag(Fallout4ModHeader.HeaderFlag.Master);
 		return (isMaster ? 0 : 1, index);
+	}
+
+	/// <summary>
+	///     Load order-adjusted form ID. Null if the module is not enabled.
+	/// </summary>
+	public uint? GetLoadOrderFormId(FormKey formKey)
+	{
+		_slots ??= BuildSlots();
+		if (!_slots.TryGetValue(formKey.ModKey.FileName.String, out var slot)) return null;
+		return slot.IsLight
+			? 0xFE000000u | ((uint)slot.Index << 12) | (formKey.ID & 0xFFFu)
+			: ((uint)slot.Index << 24) | formKey.ID;
+	}
+
+	private Dictionary<string, (int Index, bool IsLight)> BuildSlots()
+	{
+		var slots = new Dictionary<string, (int, bool)>(StringComparer.OrdinalIgnoreCase);
+		int full = 0, light = 0;
+
+		foreach (var name in _order.Keys.OrderBy(GetEffectiveOrder))
+		{
+			var isLight = _mods.TryGetValue(name, out var mod) &&
+			              mod.ModHeader.Flags.HasFlag(Fallout4ModHeader.HeaderFlag.Small);
+			slots[name] = isLight ? (light++, true) : (full++, false);
+		}
+
+		return slots;
 	}
 
 	/// <summary>EditorID of a record, cached because the same few records are resolved thousands of times.</summary>
@@ -267,7 +295,7 @@ public static class ModuleChecker
 
 			for (var i = 0; i < WorkshopRules.Length; i++)
 				if (WorkshopRules[i].IsBroken(context, workshopObject))
-					(found[i] ??= []).Add(Describe(record, isOverride));
+					(found[i] ??= []).Add(Describe(context, record, isOverride));
 		}
 	}
 
@@ -283,12 +311,15 @@ public static class ModuleChecker
 		_ => null,
 	};
 
-	private static string Describe(IMajorRecordGetter record, bool isOverride)
+	private static string Describe(ModuleCheckContext context, IMajorRecordGetter record, bool isOverride)
 	{
 		var editorId = record.EditorID == null ? string.Empty : $"{record.EditorID} ";
 		var name = (record as INamedGetter)?.Name is { Length: > 0 } n ? $"\"{n}\" " : string.Empty;
+		var formId = context.GetLoadOrderFormId(record.FormKey) is { } id
+			? id.ToString("X8")
+			: record.FormKey.ID.ToString("X6");
 		return
-			$"{editorId}{name}[{record.Registration.Name}:{record.FormKey.ID:X}]{(isOverride ? $" (override of {record.FormKey.ModKey.FileName})" : string.Empty)}";
+			$"{editorId}{name}[{record.Registration.Name}:{formId}]{(isOverride ? $" (override of {record.FormKey.ModKey.FileName})" : string.Empty)}";
 	}
 
 	/// <summary>A workshop object to be checked against rules.</summary>
