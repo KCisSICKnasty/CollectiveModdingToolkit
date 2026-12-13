@@ -269,6 +269,8 @@ public static partial class Scanner
 		    !fileName.EndsWith(".toml", StringComparison.OrdinalIgnoreCase))
 			return;
 
+		if (entry.Relative.Contains("BaseNPCSwapper", StringComparison.OrdinalIgnoreCase)) return;
+
 		var path = GetSourcePath(c.Manager, entry);
 		if (ISettingsFile.Open(path) is { } file)
 			ReportSettingsIssues(file, c.Problems, GetMod(c.Manager, entry), GetBasePath(c.Game, entry, path));
