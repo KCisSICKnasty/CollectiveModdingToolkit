@@ -37,8 +37,8 @@ public sealed class ProblemToggle(ProblemType type)
 
 	public bool IsEnabled
 	{
-		get => AppSettings.Current.IsProblemEnabled(type);
-		set => AppSettings.Current.SetProblemEnabled(type, value);
+		get => AppSettings.Current.IsProblemEnabled(Type);
+		set => AppSettings.Current.SetProblemEnabled(Type, value);
 	}
 }
 
@@ -58,6 +58,19 @@ public sealed class JunkToggle(string pattern)
 public sealed partial class SettingsViewModel(IShellService shell, UpdateViewModel update) : ViewModelBase
 {
 	public const int ScannerSection = 1;
+
+	/// <summary>
+	///     Problem types with no checkbox of their own: they are covered by another scan option,
+	///     are not reported by the scanner, or cannot be switched off. Every other type must be in a list above.
+	/// </summary>
+	internal static readonly IReadOnlySet<ProblemType> NotToggleable = new HashSet<ProblemType>
+	{
+		ProblemType.Unknown, ProblemType.ScanError, ProblemType.UnexpectedFormat, ProblemType.JunkFile,
+		ProblemType.LoosePrevis, ProblemType.AnimTextDataFolder, ProblemType.F4SEOverride,
+		ProblemType.RaceSubgraphs, ProblemType.IncompatibleMod, ProblemType.BadModFile,
+		ProblemType.WrongVersion, ProblemType.LimitExceeded, ProblemType.NoModManager,
+		ProblemType.UnknownGameVersion, ProblemType.FileNotFound, ProblemType.Configuration,
+	};
 
 	/// <summary>Design-time only.</summary>
 	public SettingsViewModel() : this(new ShellService(), new UpdateViewModel())
@@ -85,11 +98,11 @@ public sealed partial class SettingsViewModel(IShellService shell, UpdateViewMod
 
 	/// <summary>File names reported as junk.</summary>
 	public IReadOnlyList<JunkToggle> JunkNames { get; } =
-		Scanner.JunkFileNames.Select(static n => new JunkToggle(n)).ToList();
+		[.. Scanner.JunkFileNames.Select(static n => new JunkToggle(n))];
 
 	/// <summary>File extensions reported as junk.</summary>
 	public IReadOnlyList<JunkToggle> JunkExtensions { get; } =
-		Scanner.JunkFileExtensions.Select(static e => new JunkToggle(e)).ToList();
+		[.. Scanner.JunkFileExtensions.Select(static e => new JunkToggle(e))];
 
 	/// <summary>Kinds of problem reported on a material or how it uses textures.</summary>
 	public IReadOnlyList<ProblemToggle> MaterialProblems { get; } = Toggles(
@@ -110,8 +123,11 @@ public sealed partial class SettingsViewModel(IShellService shell, UpdateViewMod
 	public IReadOnlyList<ProblemToggle> ArchiveProblems { get; } = Toggles(
 		ProblemType.InvalidArchive, ProblemType.InvalidArchiveName);
 
+	internal IEnumerable<ProblemToggle> AllProblemToggles =>
+		TextureProblems.Concat(FileProblems).Concat(MaterialProblems).Concat(ModuleProblems).Concat(ArchiveProblems);
+
 	private static List<ProblemToggle> Toggles(params ProblemType[] types) =>
-		types.Select(static t => new ProblemToggle(t)).ToList();
+		[.. types.Select(static t => new ProblemToggle(t))];
 
 	[RelayCommand]
 	private void ShowLogFile() => shell.Reveal(AppPaths.LogFile);
