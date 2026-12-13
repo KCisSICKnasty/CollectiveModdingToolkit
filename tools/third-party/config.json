@@ -89,6 +89,11 @@
 		"ini-parser-netstandard": {
 			"ref": "master",
 			"note": "No commit in the package metadata."
+		},
+		"TransparentValueObjects.Abstractions": {
+			"repo": "https://github.com/erri120/TransparentValueObjects",
+			"ref": "main",
+			"note": "No repo in the package metadata."
 		}
 	}
 }
