@@ -164,6 +164,10 @@ along with this program; if not, see <https://www.gnu.org/licenses/>.
 							                    IsChecked="{Binding Settings.ScanMaterialIssues}"
 							                    Description="Check BGSM/BGEM materials for invalid files and for missing or unsuitable textures in their slots." />
 
+							<ctrl:SettingOption Header="Module Issues"
+							                    IsChecked="{Binding Settings.ScanModuleIssues}"
+							                    Description="Check modules (.esm/.esl/.esp) for issues, both in terms of structure and content." />
+
 							<ctrl:SettingOption Header="Problem Overrides"
 							                    IsChecked="{Binding Settings.ScanProblemOverrides}"
 							                    Description="Check for overrides that typically cause issues, such as outdated F4SE script files or loose AnimTextData folders." />
@@ -243,6 +247,41 @@ along with this program; if not, see <https://www.gnu.org/licenses/>.
 					           Text="Kinds of problem to report" />
 
 					<ItemsControl ItemsSource="{Binding MaterialProblems}">
+						<ItemsControl.ItemsPanel>
+							<ItemsPanelTemplate>
+								<StackPanel Spacing="4" />
+							</ItemsPanelTemplate>
+						</ItemsControl.ItemsPanel>
+						<ItemsControl.ItemTemplate>
+							<DataTemplate x:DataType="vm:ProblemToggle">
+								<ctrl:SettingOption Header="{Binding Header}"
+								                    IsChecked="{Binding IsEnabled, Mode=TwoWay}" />
+							</DataTemplate>
+						</ItemsControl.ItemTemplate>
+					</ItemsControl>
+				</StackPanel>
+			</ScrollViewer>
+		</ContentPage>
+
+		<ContentPage x:DataType="vm:SettingsViewModel" DataContext="{Binding #SettingsTabs.DataContext}"
+		             Icon="{DynamicResource SemiIconFile}" Header="Modules">
+			<ScrollViewer AllowAutoHide="False"
+			              Theme="{DynamicResource StaticScrollViewer}">
+				<StackPanel Orientation="Vertical"
+				            VerticalAlignment="Top"
+				            HorizontalAlignment="Left"
+				            Spacing="4"
+				            Margin="5">
+
+					<ctrl:SettingOption Header="Module Issues"
+					                    IsChecked="{Binding Settings.ScanModuleIssues}"
+					                    Description="Check modules (.esm/.esl/.esp) for issues, both in terms of structure and content." />
+
+					<TextBlock Classes="Small"
+					           Margin="0,6,0,0"
+					           Text="Kinds of problem to report" />
+
+					<ItemsControl ItemsSource="{Binding ModuleProblems}">
 						<ItemsControl.ItemsPanel>
 							<ItemsPanelTemplate>
 								<StackPanel Spacing="4" />

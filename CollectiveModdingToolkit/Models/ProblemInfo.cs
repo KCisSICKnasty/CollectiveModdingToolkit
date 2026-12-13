@@ -97,6 +97,8 @@ public enum ProblemType
 	FileCopy,
 	IncompatibleMod,
 	BadModFile,
+	ModuleMissingMaster,
+	ModuleInvalidWorkshopObject,
 }
 
 /// <summary>What kind of fix a problem suggests. The text itself is in <see cref="ProblemInfo.Solution" />.</summary>
@@ -112,6 +114,7 @@ public enum SolutionType
 	VerifyFiles,
 	UnknownFormat,
 	RemoveMod,
+	RemoveModOrDowngrade,
 	FixHighDpi,
 }
 
@@ -350,6 +353,8 @@ public class ProblemInfo : ObservableObject
 			ProblemType.ScanError => "Scan Error",
 			ProblemType.IncompatibleMod => "Incompatible Mod",
 			ProblemType.BadModFile => "Known Broken File",
+			ProblemType.ModuleMissingMaster => "Missing Master",
+			ProblemType.ModuleInvalidWorkshopObject => "Invalid Workshop Object",
 			_ => "Problem",
 		};
 	}

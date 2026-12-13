@@ -30,6 +30,7 @@ using System.Threading;
 using CollectiveModdingToolkit.Managers;
 using CollectiveModdingToolkit.Models;
 using CollectiveModdingToolkit.Models.FileTypes;
+using Mutagen.Bethesda.Plugins;
 
 namespace CollectiveModdingToolkit.Services;
 
@@ -42,6 +43,7 @@ public sealed record ScanOptions(
 	bool RaceSubgraphs,
 	bool TextureIssues,
 	bool MaterialIssues,
+	bool ModuleIssues,
 	bool BestPractices,
 	bool ReadArchives,
 	bool BaseGame,
@@ -58,13 +60,13 @@ public sealed record ScanOptions(
 		WrongFormat || LoosePrevis || JunkFiles || ProblemOverrides || TextureIssues || MaterialIssues ||
 		BestPractices || ModSettings || BadModFiles;
 
-	public bool Any => OverviewIssues || NeedsFileWalk || RaceSubgraphs || GameSettings;
+	public bool Any => OverviewIssues || NeedsFileWalk || RaceSubgraphs || ModuleIssues || GameSettings;
 
 	public static ScanOptions FromSettings(AppSettings s) =>
 		new(
 			s.ScanOverviewIssues, s.ScanWrongFormat, s.ScanLoosePrevis, s.ScanJunkFiles, s.ScanProblemOverrides,
 			s.ScanRaceSubgraphs, s.ScanTextureIssues,
-			s.ScanMaterialIssues, s.ScanBestPractices, s.ScanReadArchives,
+			s.ScanMaterialIssues, s.ScanModuleIssues, s.ScanBestPractices, s.ScanReadArchives,
 			s.ScanBaseGame, s.ScanDLC, s.ScanCC, s.ScanGameSettings, s.ScanModSettings, s.ScanBadModFiles,
 			s.ScanDisabledProblems, s.ScanDisabledJunk);
 }
@@ -272,6 +274,55 @@ public static partial class Scanner
 			ReportSettingsIssues(file, c.Problems, GetMod(c.Manager, entry), GetBasePath(c.Game, entry, path));
 	}
 
+	private static void ScanModules(Game game, ScanOptions options, List<ProblemInfo> problems,
+		IProgress<Progress>? progress, CancellationToken token)
+	{
+		progress?.Report(new Progress("Preparing modules...", 1));
+		Warmup.Init();
+
+		using var context = ModuleCheckContext.Create(game, token);
+
+		foreach (var name in game.ModulesLoadOrder)
+		{
+			token.ThrowIfCancellationRequested();
+			progress?.Report(new Progress("Counting race subgraph records...", 1));
+
+			if (!options.BaseGame && Game.IsBaseGameName(name)) continue;
+			if (!options.DLC && Game.IsDLCName(name)) continue;
+			if (!options.CC && game.IsCreationClubName(name)) continue;
+
+			// Unreadable modules are already reported as invalid.
+			if (!game.ModulesWinning.TryGetValue(name, out var module) || module.IsReadable != true) continue;
+
+			List<ModuleIssue> issues;
+			try
+			{
+				issues = ModuleChecker.Check(context, module);
+			}
+			catch (Exception e) when (e is not OperationCanceledException)
+			{
+				Log.Error($"Scanner: module check failed for {name}", e);
+				issues =
+				[
+					new ModuleIssue(ProblemType.ScanError, Severity.Low,
+						$"This module could not be fully checked.\n{e.GetType().Name}: {e.Message}"),
+				];
+			}
+
+			foreach (var issue in issues)
+				if (issue.Severity != Severity.Low || options.BestPractices)
+					problems.Add(new ProblemInfo(
+						issue.Type,
+						issue.Severity,
+						issue.Summary,
+						module.RealPath,
+						game.GetBasePath(module.RealPath),
+						module.Mod,
+						issue.Solution,
+						fileList: issue.Items == null ? null : [.. issue.Items]));
+		}
+	}
+
 	private static void ScanFiles(Game game, ScanOptions options, List<ProblemInfo> problems,
 		IProgress<Progress>? progress, CancellationToken token)
 	{
@@ -280,6 +331,8 @@ public static partial class Scanner
 			progress?.Report(new Progress("Counting race subgraph records...", 1));
 			ScanRaceSubgraphs(game, problems, token);
 		}
+
+		if (options.ModuleIssues) ScanModules(game, options, problems, progress, token);
 
 		if (!options.NeedsFileWalk) return;
 

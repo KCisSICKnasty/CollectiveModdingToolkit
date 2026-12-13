@@ -83,6 +83,7 @@ public sealed partial class AppSettings : ObservableObject
 	[ObservableProperty] public partial bool ScanRaceSubgraphs { get; set; } = false;
 	[ObservableProperty] public partial bool ScanTextureIssues { get; set; } = true;
 	[ObservableProperty] public partial bool ScanMaterialIssues { get; set; } = true;
+	[ObservableProperty] public partial bool ScanModuleIssues { get; set; } = true;
 	[ObservableProperty] public partial bool ScanBestPractices { get; set; } = false;
 	[ObservableProperty] public partial bool ScanGameSettings { get; set; } = true;
 	[ObservableProperty] public partial bool ScanModSettings { get; set; } = true;
@@ -173,6 +174,9 @@ public sealed partial class AppSettings : ObservableObject
 
 					if (TryReadBool(root, "scannerMaterialIssues", out var scanMaterials))
 						settings.ScanMaterialIssues = scanMaterials;
+
+					if (TryReadBool(root, "scannerModuleIssues", out var scanModules))
+						settings.ScanModuleIssues = scanModules;
 
 					if (TryReadBool(root, "scannerBestPractices", out var scanBest))
 						settings.ScanBestPractices = scanBest;
@@ -266,6 +270,7 @@ public sealed partial class AppSettings : ObservableObject
 				writer.WriteBoolean("scannerRaceSubgraphs", ScanRaceSubgraphs);
 				writer.WriteBoolean("scannerTextureIssues", ScanTextureIssues);
 				writer.WriteBoolean("scannerMaterialIssues", ScanMaterialIssues);
+				writer.WriteBoolean("scannerModuleIssues", ScanModuleIssues);
 				writer.WriteBoolean("scannerBestPractices", ScanBestPractices);
 				writer.WriteBoolean("scannerGameSettings", ScanGameSettings);
 				writer.WriteBoolean("scannerModSettings", ScanModSettings);

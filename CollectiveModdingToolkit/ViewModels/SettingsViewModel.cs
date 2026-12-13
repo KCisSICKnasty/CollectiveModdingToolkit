@@ -31,6 +31,8 @@ namespace CollectiveModdingToolkit.ViewModels;
 /// <summary>A checkbox for one kind of problem the scanner can report.</summary>
 public sealed class ProblemToggle(ProblemType type)
 {
+	public ProblemType Type { get; } = type;
+
 	public string Header { get; } = ProblemInfo.Describe(type);
 
 	public bool IsEnabled
@@ -83,11 +85,11 @@ public sealed partial class SettingsViewModel(IShellService shell, UpdateViewMod
 
 	/// <summary>File names reported as junk.</summary>
 	public IReadOnlyList<JunkToggle> JunkNames { get; } =
-		Scanner.JunkFileNames.Select(n => new JunkToggle(n)).ToList();
+		Scanner.JunkFileNames.Select(static n => new JunkToggle(n)).ToList();
 
 	/// <summary>File extensions reported as junk.</summary>
 	public IReadOnlyList<JunkToggle> JunkExtensions { get; } =
-		Scanner.JunkFileExtensions.Select(e => new JunkToggle(e)).ToList();
+		Scanner.JunkFileExtensions.Select(static e => new JunkToggle(e)).ToList();
 
 	/// <summary>Kinds of problem reported on a material or how it uses textures.</summary>
 	public IReadOnlyList<ProblemToggle> MaterialProblems { get; } = Toggles(
@@ -100,12 +102,16 @@ public sealed partial class SettingsViewModel(IShellService shell, UpdateViewMod
 		ProblemType.MaterialBlendNoDecal, ProblemType.MaterialUnusedTexture,
 		ProblemType.MaterialOptionMismatch, ProblemType.MaterialOptionConflict);
 
+	/// <summary>Kinds of problem reported on a module.</summary>
+	public IReadOnlyList<ProblemToggle> ModuleProblems { get; } = Toggles(
+		ProblemType.InvalidModule, ProblemType.ModuleMissingMaster, ProblemType.ModuleInvalidWorkshopObject);
+
 	/// <summary>Kinds of problem about archives, which no other scan option covers.</summary>
 	public IReadOnlyList<ProblemToggle> ArchiveProblems { get; } = Toggles(
 		ProblemType.InvalidArchive, ProblemType.InvalidArchiveName);
 
 	private static List<ProblemToggle> Toggles(params ProblemType[] types) =>
-		types.Select(t => new ProblemToggle(t)).ToList();
+		types.Select(static t => new ProblemToggle(t)).ToList();
 
 	[RelayCommand]
 	private void ShowLogFile() => shell.Reveal(AppPaths.LogFile);

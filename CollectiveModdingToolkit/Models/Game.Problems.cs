@@ -103,7 +103,7 @@ public partial class Game
 	}
 
 	/// <summary>The mod's staging folder if the file is in one, otherwise the game folder.</summary>
-	private string? GetBasePath(string? path)
+	public string? GetBasePath(string? path)
 	{
 		if (path == null) return GamePath;
 
@@ -296,7 +296,8 @@ public partial class Game
 				Severity.Critical,
 				$"Backported Archive2 Support System ({fileName}) is installed. This mod is only for downgraded games and is incompatible with {GameVersion}.",
 				BASSPath,
-				solution: "[accent]Uninstall[/accent] Backported Archive2 Support System (BASS).",
+				solution:
+				"[accent]Uninstall[/accent] Backported Archive2 Support System (BASS) or use the [accent]Downgrader[/accent].",
 				solutionType: SolutionType.RemoveMod,
 				url: UrlBASS);
 		}
