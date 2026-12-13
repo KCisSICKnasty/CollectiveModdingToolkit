@@ -20,6 +20,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using CollectiveModdingToolkit.Models;
 using CollectiveModdingToolkit.Models.FileTypes;
@@ -29,6 +30,7 @@ using Mutagen.Bethesda.Plugins;
 using Mutagen.Bethesda.Plugins.Aspects;
 using Mutagen.Bethesda.Plugins.Cache;
 using Mutagen.Bethesda.Plugins.Records;
+using static CollectiveModdingToolkit.Utilities;
 
 namespace CollectiveModdingToolkit.Services;
 
@@ -167,6 +169,9 @@ public static class ModuleChecker
 		ReportSolution +
 		" [accent]Resaving the file[/accent] with [accent]Creation Kit[/accent] [i]might[/i] repair it.";
 
+	private const string InvalidWorkshopObjectSummary =
+		"This module adds workshop objects which are [warning]not properly set up[/warning], and [bad]will not function as intended[/bad].";
+
 	/// <summary>Editor IDs of workshop rating actor values, beyond those starting with "WorkshopRating".</summary>
 	private static readonly HashSet<string> WorkshopActorValues =
 	[
@@ -188,10 +193,21 @@ public static class ModuleChecker
 	private static readonly WorkshopObjectRule[] WorkshopRules =
 	[
 		new(ProblemType.ModuleInvalidWorkshopObject,
-			"This module adds workshop objects which are [bad]not properly set up[/bad].",
-			ReportSolution + " These objects will not function as intended.",
-			static (context, workshopObject) => workshopObject.Scripts is not { Count: > 0 } &&
-			                                    HasWorkshopProperty(context, workshopObject.Properties)),
+			"These objects have [bad]no scripts attached[/bad].",
+			static o => o.Scripts is not { Count: > 0 }),
+
+		new(ProblemType.ModuleInvalidWorkshopObject,
+			"These objects [bad]do not use WorkshopObjectScript[/bad].",
+			static o => o is { Scripts: { Count: > 0 }, ObjectScript: null }),
+
+		new(ProblemType.ModuleInvalidWorkshopObject,
+			"These objects' [accent]WorkshopObjectScript[/accent] [bad]do not link the WorkshopParent quest[/bad].",
+			static o => o.ObjectScript is { } script &&
+			            script.Properties.FirstOrDefault(static p =>
+				            SameText(p.Name, "WorkshopParent")) is not IScriptObjectPropertyGetter
+			            {
+				            Object.IsNull: false,
+			            }),
 	];
 
 	/// <summary>Checks a module whose header was read successfully.</summary>
@@ -282,32 +298,36 @@ public static class ModuleChecker
 
 		for (var i = 0; i < WorkshopRules.Length; i++)
 			if (found[i] is { Count: > 0 } items)
-				issues.Add(new ModuleIssue(WorkshopRules[i].Type, Error, WorkshopRules[i].Summary,
-					WorkshopRules[i].Solution, items));
+				issues.Add(new ModuleIssue(WorkshopRules[i].Type,
+					Error,
+					string.Join(Environment.NewLine, InvalidWorkshopObjectSummary, WorkshopRules[i].Description),
+					ReportSolution,
+					items));
 
 		return;
 
 		void CheckObject(IMajorRecordGetter record)
 		{
-			if (ToWorkshopObject(record) is not { } workshopObject) return;
+			if (ToWorkshopObject(record) is not { } workshopObject ||
+			    !HasWorkshopProperty(context, workshopObject.Properties)) return;
 
 			var isOverride = record.FormKey.ModKey != modKey;
 
 			for (var i = 0; i < WorkshopRules.Length; i++)
-				if (WorkshopRules[i].IsBroken(context, workshopObject))
+				if (WorkshopRules[i].IsBroken(workshopObject))
 					(found[i] ??= []).Add(Describe(context, record, isOverride));
 		}
 	}
 
 	private static WorkshopObject? ToWorkshopObject(IMajorRecordGetter record) => record switch
 	{
-		IActivatorGetter r => new WorkshopObject(r, r.Properties, r.VirtualMachineAdapter?.Scripts),
-		IContainerGetter r => new WorkshopObject(r, r.Properties, r.VirtualMachineAdapter?.Scripts),
-		IFloraGetter r => new WorkshopObject(r, r.Properties, r.VirtualMachineAdapter?.Scripts),
-		IFurnitureGetter r => new WorkshopObject(r, r.Properties, r.VirtualMachineAdapter?.Scripts),
-		IMovableStaticGetter r => new WorkshopObject(r, r.Properties, r.VirtualMachineAdapter?.Scripts),
-		INpcGetter r => new WorkshopObject(r, r.Properties, r.VirtualMachineAdapter?.Scripts),
-		ITerminalGetter r => new WorkshopObject(r, r.Properties, r.VirtualMachineAdapter?.Scripts),
+		IActivatorGetter r => WorkshopObject.From(r, r.Properties, r.VirtualMachineAdapter?.Scripts),
+		IContainerGetter r => WorkshopObject.From(r, r.Properties, r.VirtualMachineAdapter?.Scripts),
+		IFloraGetter r => WorkshopObject.From(r, r.Properties, r.VirtualMachineAdapter?.Scripts),
+		IFurnitureGetter r => WorkshopObject.From(r, r.Properties, r.VirtualMachineAdapter?.Scripts),
+		IMovableStaticGetter r => WorkshopObject.From(r, r.Properties, r.VirtualMachineAdapter?.Scripts),
+		INpcGetter r => WorkshopObject.From(r, r.Properties, r.VirtualMachineAdapter?.Scripts),
+		ITerminalGetter r => WorkshopObject.From(r, r.Properties, r.VirtualMachineAdapter?.Scripts),
 		_ => null,
 	};
 
@@ -326,12 +346,18 @@ public static class ModuleChecker
 	private readonly record struct WorkshopObject(
 		IMajorRecordGetter Record,
 		IReadOnlyList<IObjectPropertyGetter>? Properties,
-		IReadOnlyList<IScriptEntryGetter>? Scripts);
+		IReadOnlyList<IScriptEntryGetter>? Scripts,
+		IScriptEntryGetter? ObjectScript)
+	{
+		public static WorkshopObject From(IMajorRecordGetter record,
+			IReadOnlyList<IObjectPropertyGetter>? properties, IReadOnlyList<IScriptEntryGetter>? scripts) =>
+			new(record, properties, scripts,
+				scripts?.FirstOrDefault(static scr => SameText(scr?.Name, "WorkshopObjectScript")));
+	}
 
 	/// <summary>One way a workshop object can be set up wrong.</summary>
 	private sealed record WorkshopObjectRule(
 		ProblemType Type,
-		string Summary,
-		string? Solution,
-		Func<ModuleCheckContext, WorkshopObject, bool> IsBroken);
+		string Description,
+		Func<WorkshopObject, bool> IsBroken);
 }

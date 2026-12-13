@@ -155,4 +155,13 @@ internal static class Utilities
 		       && !relativePath.StartsWith(@"..\", StringComparison.Ordinal)
 		       && !Path.IsPathRooted(relativePath);
 	}
+
+	/// <summary>
+	///     Compare two strings for equality, case-insensitive.
+	/// </summary>
+	public static bool SameText(string? text1, string? text2)
+	{
+		if (text1 == null || text2 == null) return false;
+		return text1.Equals(text2, StringComparison.OrdinalIgnoreCase);
+	}
 }
