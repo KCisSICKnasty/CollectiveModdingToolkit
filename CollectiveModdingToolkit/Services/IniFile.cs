@@ -206,6 +206,9 @@ public sealed class IniFile : ISettingsFile
 			var raw = lines[i];
 			var number = i + 1;
 
+			var line = raw.Trim();
+			if (line.Length == 0 || line[0] is ';' or '#') continue;
+
 			var invisible = FindInvisible(raw);
 			if (invisible.Count > 0)
 			{
@@ -214,9 +217,6 @@ public sealed class IniFile : ISettingsFile
 					$"Contains [bad]invisible characters ({names})[/bad]. The game skips or crashes on lines like this."));
 				continue;
 			}
-
-			var line = raw.Trim();
-			if (line.Length == 0 || line[0] is ';' or '#') continue;
 
 			if (line[0] == '[')
 			{
