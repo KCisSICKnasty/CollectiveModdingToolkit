@@ -1,6 +1,6 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        x:Class="CollectiveModdingToolkit.Views.FileListWindow"
+        x:Class="CollectiveModdingToolkit.Views.ListWindow"
         Title="Files"
         Icon="/Assets/Images/icon-cm-64.png"
         Width="500"
@@ -11,7 +11,7 @@
 
 	<Window.Styles>
 		<!-- The global TextBlock style sets FontSize directly, so inheritance from the ListBox is overridden. -->
-		<Style Selector="ListBox#FileList TextBlock">
+		<Style Selector="ListBox#ItemList TextBlock">
 			<Setter Property="FontFamily" Value="Consolas" />
 			<Setter Property="FontSize" Value="{StaticResource Smaller}" />
 		</Style>
@@ -37,7 +37,7 @@
 		           TextWrapping="Wrap"
 		           IsVisible="False" />
 
-		<ListBox x:Name="FileList"
+		<ListBox x:Name="ItemList"
 		         Classes="Readable"
 		         FontFamily="Consolas" />
 	</DockPanel>

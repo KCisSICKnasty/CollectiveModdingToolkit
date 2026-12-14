@@ -26,10 +26,10 @@ using Avalonia.Interactivity;
 namespace CollectiveModdingToolkit.Views;
 
 /// <summary>A scrollable list of lines, for problems that are about many files at once.</summary>
-public partial class FileListWindow : Window
+public partial class ListWindow : Window
 {
 	// ReSharper disable once MemberCanBePrivate.Global
-	public FileListWindow()
+	public ListWindow()
 	{
 		InitializeComponent();
 		KeyDown += (_, e) =>
@@ -40,11 +40,11 @@ public partial class FileListWindow : Window
 
 	public static void Open(Window? owner, string title, string info, IReadOnlyList<string> lines)
 	{
-		FileListWindow window = new()
+		ListWindow window = new()
 		{
 			Title = title,
 			InfoText = { Text = info, IsVisible = info.Length > 0 },
-			FileList = { ItemsSource = lines },
+			ItemList = { ItemsSource = lines },
 		};
 		if (owner != null)
 			window.ShowDialog(owner);

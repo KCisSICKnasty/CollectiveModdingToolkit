@@ -115,7 +115,7 @@ public sealed class DialogService : IDialogService
 	public void ShowAbout(string title, string text) => AboutWindow.Open(AppWindow.Main, title, text);
 
 	public void ShowFileList(string title, string info, IReadOnlyList<string> lines) =>
-		FileListWindow.Open(AppWindow.Main, title, info, lines);
+		ListWindow.Open(AppWindow.Main, title, info, lines);
 
 	public void ShowTexture(TextureSource source) => TextureViewerWindow.Open(AppWindow.Main, source);
 
