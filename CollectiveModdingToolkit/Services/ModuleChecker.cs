@@ -55,13 +55,14 @@ public sealed class ModuleCheckContext : IDisposable
 	private readonly Dictionary<string, int> _order = new(StringComparer.OrdinalIgnoreCase);
 	private Dictionary<string, (int Index, bool IsLight)>? _slots;
 
-	private ModuleCheckContext(Game game)
+	private ModuleCheckContext(IReadOnlyDictionary<string, Module> modules)
 	{
-		Game = game;
+		Modules = modules;
 		LinkCache = null!;
 	}
 
-	public Game Game { get; }
+	/// <summary>Every installed module by name, enabled or not.</summary>
+	public IReadOnlyDictionary<string, Module> Modules { get; }
 
 	private ILinkCache LinkCache { get; set; }
 
@@ -75,16 +76,20 @@ public sealed class ModuleCheckContext : IDisposable
 		_mods.Clear();
 	}
 
-	public static ModuleCheckContext Create(Game game, CancellationToken token)
+	public static ModuleCheckContext Create(Game game, CancellationToken token) =>
+		Create(game.ModulesLoadOrder, game.ModulesWinning, token);
+
+	public static ModuleCheckContext Create(IReadOnlyList<string> loadOrder,
+		IReadOnlyDictionary<string, Module> modules, CancellationToken token)
 	{
-		var context = new ModuleCheckContext(game);
+		var context = new ModuleCheckContext(modules);
 
-		for (var i = 0; i < game.ModulesLoadOrder.Count; i++) context._order[game.ModulesLoadOrder[i]] = i;
+		for (var i = 0; i < loadOrder.Count; i++) context._order[loadOrder[i]] = i;
 
-		foreach (var name in game.ModulesLoadOrder)
+		foreach (var name in loadOrder)
 		{
 			token.ThrowIfCancellationRequested();
-			if (!game.ModulesWinning.TryGetValue(name, out var module) || module.IsReadable != true) continue;
+			if (!modules.TryGetValue(name, out var module) || module.IsReadable != true) continue;
 
 			try
 			{
@@ -234,14 +239,13 @@ public static class ModuleChecker
 	private static void CheckMasters(List<ModuleIssue> issues, ModuleCheckContext context, Module module,
 		IFallout4ModGetter mod)
 	{
-		var game = context.Game;
 		var ownOrder = context.GetEffectiveOrder(module.Name);
 
 		foreach (var masterRef in mod.MasterReferences)
 		{
 			var masterName = masterRef.Master.FileName.String;
 
-			if (!game.ModulesWinning.ContainsKey(masterName))
+			if (!context.Modules.ContainsKey(masterName))
 			{
 				issues.Add(new ModuleIssue(ProblemType.ModuleMissingMaster, Error,
 					$"This module's master [accent]{masterName}[/accent] is [bad]not installed[/bad].",
