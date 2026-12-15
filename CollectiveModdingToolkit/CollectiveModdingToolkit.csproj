@@ -60,7 +60,7 @@
 		<PackageReference Include="AvaloniaUI.DiagnosticsSupport" Version="2.2.3" Condition="'$(Configuration)' == 'Debug'" />
 		<PackageReference Include="BCnEncoder.Net" Version="2.3.0" />
 		<PackageReference Include="Microsoft.NET.ILLink.Tasks" Version="11.0.1" />
-		<PackageReference Include="Mutagen.Bethesda" Version="0.55.0-alpha.113" />
+		<PackageReference Include="Mutagen.Bethesda" Version="0.55.0" />
 		<PackageReference Include="Svg.Controls.Skia.Avalonia" Version="12.2.0.1" />
 		<PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
 		<PackageReference Include="DialogHost.Avalonia" Version="0.12.4" />
