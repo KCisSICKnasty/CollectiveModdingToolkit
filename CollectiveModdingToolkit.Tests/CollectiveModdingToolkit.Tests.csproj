@@ -17,6 +17,10 @@
 	</ItemGroup>
 
 	<ItemGroup>
+		<None Include="Fixtures\**" CopyToOutputDirectory="PreserveNewest" />
+	</ItemGroup>
+
+	<ItemGroup>
 		<ProjectReference Include="..\CollectiveModdingToolkit.Delta\CollectiveModdingToolkit.Delta.csproj" />
 		<ProjectReference Include="..\CollectiveModdingToolkit.Materials\CollectiveModdingToolkit.Materials.csproj" />
 		<ProjectReference Include="..\CollectiveModdingToolkit\CollectiveModdingToolkit.csproj" />

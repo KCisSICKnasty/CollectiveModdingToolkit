@@ -1,0 +1,78 @@
+FormKey: 000801:WorkshopObjectTest.esp
+MajorRecordFlagsRaw: 8208
+VersionControl: 13709
+EditorID: WorkshopObjectTest_1
+Fallout4MajorRecordFlags:
+- 0x10
+- 0x2000
+ObjectBounds:
+  First: -65, -45, 0
+  Second: 65, 47, 201
+PreviewTransform: 0F9027:Fallout4.esm
+Name:
+  TargetLanguage: English
+  Value: ModuleInvalidWorkshopObject
+Model:
+  File: Furniture\Workshop\WorkshopVendors\WorkshopVendorBar01.nif
+  Data: 0x0400000006000000000000000200000002000000FA38341E64647300CF9BAE5E2354327D64647300CF9BAE5EC742113364647300CF9BAE5E1E2E175064647300CF9BAE5E00C7C2B064647300CF9BAE5E3DBDE79D64647300CF9BAE5E064ECBE86267736DDA1F6BE7771B3A7F6267736DDA1F6BE7
+Keywords:
+- 020592:Fallout4.esm
+- 05BC4E:Fallout4.esm
+- 05C2A3:Fallout4.esm
+- 06E9C7:Fallout4.esm
+- 0844A8:Fallout4.esm
+- 12F848:Fallout4.esm
+- 18F691:Fallout4.esm
+- 1CD02B:Fallout4.esm
+Properties:
+- ActorValue: 10C847:Fallout4.esm
+  Value: 1
+- ActorValue: 12722C:Fallout4.esm
+  Value: 15
+- ActorValue: 129A8C:Fallout4.esm
+  Value: 1
+- ActorValue: 249E5D:Fallout4.esm
+  Value: 1
+PNAM: 0x00000000
+Flags:
+- HasModel
+UsesSkill: 70
+MarkerEntryPoints:
+- Type:
+  - Sit
+  Points:
+  - Front
+  - Right
+  - Left
+- Type:
+  - Sit
+  Points:
+  - Front
+  - Right
+  - Left
+- Type:
+  - Sit
+  Points:
+  - Front
+  - Right
+  - Left
+MarkerModel: Markers\MarkerBarShopKeep.nif
+MarkerParameters:
+- Enabled: True
+  Offset: 0, 60, 0
+  RotationZ: 180.00006
+  EntryTypes:
+  - Front
+  - Behind
+  - Right
+  - Left
+  - Other
+  - 0x20
+  - 0x40
+  - 0x80
+  Unknown: 0xFFFFFF
+WBDTDataTypeState:
+- Break0
+MajorFlags:
+- 0x10
+- 0x2000

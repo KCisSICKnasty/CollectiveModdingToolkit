@@ -47,3 +47,6 @@ cm-toolkit.log
 
 # Third-party license fetch cache (tools/GenerateThirdPartyNotices.cs)
 tools/third-party/.cache/
+
+# Downloaded test tools (Spriggit CLI, see CollectiveModdingToolkit.Tests/SpriggitFixtures.cs)
+.tools/

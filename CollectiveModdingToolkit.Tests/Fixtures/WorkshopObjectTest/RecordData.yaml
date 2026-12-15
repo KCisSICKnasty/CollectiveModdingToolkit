@@ -1,0 +1,11 @@
+SpriggitSource:
+  PackageName: Spriggit.Yaml.Fallout4
+  Version: 0.41
+ModKey: WorkshopObjectTest.esp
+GameRelease: Fallout4
+ModHeader:
+  Author: wxMichael
+  MasterReferences:
+  - Master: Fallout4.esm
+    FileSize: 0
+  INTV: 0x01000000
