@@ -38,6 +38,7 @@ along with this program; if not, see <https://www.gnu.org/licenses/>.
 	            Spacing="10">
 		<TextBlock HorizontalAlignment="Center"
 		           Text="A new version of Collective Modding Toolkit is available" />
+		<!-- ReSharper disable once Xaml.StyleClassNotFound -->
 		<HyperlinkButton Classes="Underline"
 		                 HorizontalAlignment="Center"
 		                 FontSize="{StaticResource FontSizeBase}"

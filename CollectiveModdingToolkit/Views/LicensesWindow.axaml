@@ -71,6 +71,7 @@ along with this program; if not, see <https://www.gnu.org/licenses/>.
 							           VerticalAlignment="Center"
 							           Text="{Binding Name}" />
 
+							<!-- ReSharper disable once Xaml.StyleClassNotFound -->
 							<HyperlinkButton Content="{Binding License}"
 							                 Classes="Underline"
 							                 Click="Button_Click_ShowLicense" />

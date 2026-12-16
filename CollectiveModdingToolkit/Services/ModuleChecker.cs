@@ -356,7 +356,7 @@ public static class ModuleChecker
 		public static WorkshopObject From(IMajorRecordGetter record,
 			IReadOnlyList<IObjectPropertyGetter>? properties, IReadOnlyList<IScriptEntryGetter>? scripts) =>
 			new(record, properties, scripts,
-				scripts?.FirstOrDefault(static scr => SameText(scr?.Name, "WorkshopObjectScript")));
+				scripts?.FirstOrDefault(static scr => SameText(scr.Name, "WorkshopObjectScript")));
 	}
 
 	/// <summary>One way a workshop object can be set up wrong.</summary>

@@ -137,6 +137,7 @@ along with this program; if not, see <https://www.gnu.org/licenses/>.
 		            IsVisible="{Binding PatchSummary, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
 			<TextBlock VerticalAlignment="Center"
 			           Text="{Binding PatchSummary}" />
+			<!-- ReSharper disable once Xaml.StyleClassNotFound -->
 			<HyperlinkButton Classes="Underline"
 			                 Content="Show failures"
 			                 VerticalAlignment="Center"

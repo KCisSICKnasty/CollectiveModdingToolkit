@@ -103,7 +103,7 @@ public partial class Game
 	}
 
 	/// <summary>The mod's staging folder if the file is in one, otherwise the game folder.</summary>
-	public string? GetBasePath(string? path)
+	public string GetBasePath(string? path)
 	{
 		if (path == null) return GamePath;
 
@@ -273,7 +273,6 @@ public partial class Game
 		const string fileName = "BackportedBA2Support.dll";
 		BASSPath = Path.Combine(F4SEPath, fileName);
 		BASSFound = FileExistsInGame(BASSPath);
-		;
 		if (IsOG == BASSFound) return;
 
 		if (IsOG)
