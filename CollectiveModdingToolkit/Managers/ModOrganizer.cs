@@ -27,6 +27,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using CollectiveModdingToolkit.Models;
+using CollectiveModdingToolkit.Models.Games;
 using CollectiveModdingToolkit.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Microsoft.Win32;
@@ -36,7 +37,6 @@ namespace CollectiveModdingToolkit.Managers;
 internal class ModOrganizer : ObservableObject, IModManager
 {
 	private const string MO2RegistryPath = @"Software\Mod Organizer Team\Mod Organizer";
-	private const string SupportedGameName = "Fallout 4";
 	private const string DefaultProfileName = "Default";
 
 	/// <summary>
@@ -51,6 +51,8 @@ internal class ModOrganizer : ObservableObject, IModManager
 
 	private readonly DateTime? _launchTimeUtc;
 
+	private readonly GameProfile _profile;
+
 	private readonly List<string> _stagePaths = [];
 	private string _modDirectory = string.Empty;
 
@@ -59,9 +61,11 @@ internal class ModOrganizer : ObservableObject, IModManager
 	private string _profilesDirectory = string.Empty;
 
 	/// <param name="exePath">Full path of the running ModOrganizer.exe.</param>
+	/// <param name="profile">The game being modded; the instance must be for it.</param>
 	/// <param name="process">The running MO2 process, used to read the instance it was launched with.</param>
-	public ModOrganizer(string exePath, Process? process = null)
+	public ModOrganizer(string exePath, GameProfile profile, Process? process = null)
 	{
+		_profile = profile;
 		Log.Debug($"MO2: starting setup for {exePath}");
 		AppPath = exePath;
 		if (process != null)
@@ -251,10 +255,11 @@ internal class ModOrganizer : ObservableObject, IModManager
 
 		//gameName=Fallout 4
 		var gameName = ini.GetString("General", "gameName")?.Trim();
-		if (!string.IsNullOrEmpty(gameName) && gameName != SupportedGameName)
+		if (!string.IsNullOrEmpty(gameName) &&
+		    !_profile.ManagerGameNames.Contains(gameName, StringComparer.OrdinalIgnoreCase))
 		{
 			ErrorReporter.Current.Critical(message:
-				$"Only {SupportedGameName} is supported, but this Mod Organizer instance is for \"{gameName}\".\n\n{iniPath}");
+				$"This Mod Organizer instance is for \"{gameName}\", but the app is set to {_profile.Name}.\n\n{iniPath}");
 			return false;
 		}
 
@@ -289,7 +294,7 @@ internal class ModOrganizer : ObservableObject, IModManager
 		var defaultLocalInis = ini.GetBool("Settings", "profile_local_inis", true);
 		var profileLocalInis = ReadProfileSettings(profileDirectory)?.GetBool("General", "LocalSettings",
 			defaultLocalInis) ?? defaultLocalInis;
-		GameIniFolderPath = profileLocalInis ? profileDirectory : Computer.DocumentsFallout4;
+		GameIniFolderPath = profileLocalInis ? profileDirectory : _profile.DocumentsPath;
 		PluginsTxtPath = Path.Combine(profileDirectory, "plugins.txt");
 
 		// A missing key means MO2's defaults; an empty list means nothing is skipped.

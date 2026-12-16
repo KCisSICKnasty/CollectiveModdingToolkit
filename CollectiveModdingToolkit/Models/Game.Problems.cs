@@ -163,11 +163,11 @@ public partial class Game
 	{
 		if (GameVersion != Models.GameVersion.Unknown) return;
 
-		var exe = Binaries.FirstOrDefault(b => b.Name.Equals(Binary.MainExeName, StringComparison.OrdinalIgnoreCase));
+		var exe = Binaries.FirstOrDefault(b => b.Name.Equals(Profile.MainExe, StringComparison.OrdinalIgnoreCase));
 		AddProblem(
 			ProblemType.UnknownGameVersion,
 			Severity.Medium,
-			$"{exe?.Version ?? "This version"} of {Binary.MainExeName} is not a known version. "
+			$"{exe?.Version ?? "This version"} of {Profile.MainExe} is not a known version. "
 			+ "Possible causes: the game is an old version and should be updated, the file may be corrupted, "
 			+ "or the game is newer than this app.",
 			exe?.RealPath,
@@ -180,7 +180,7 @@ public partial class Game
 	{
 		foreach (var binary in Binaries)
 		{
-			if (binary.IsGood || binary.Name.Equals(Binary.MainExeName, StringComparison.OrdinalIgnoreCase)) continue;
+			if (binary.IsGood || binary.Name.Equals(Profile.MainExe, StringComparison.OrdinalIgnoreCase)) continue;
 
 			var optionalTool = BinariesCK.Contains(binary);
 			var isF4SE = binary.Name.StartsWith("f4se_", StringComparison.OrdinalIgnoreCase);
@@ -244,7 +244,7 @@ public partial class Game
 		if (!Directory.Exists(F4SEPath)) return;
 
 		// Address Library uses one file per game version, e.g. version-1-11-240-0.bin
-		var exe = Binaries.FirstOrDefault(b => b.Name.Equals(Binary.MainExeName, StringComparison.OrdinalIgnoreCase));
+		var exe = Binaries.FirstOrDefault(b => b.Name.Equals(Profile.MainExe, StringComparison.OrdinalIgnoreCase));
 		if (exe?.Version == null || !Version.TryParse(exe.Version, out var version)) return;
 
 		var fileName =
@@ -352,7 +352,7 @@ public partial class Game
 		var scale = GetDpiForSystem() / 96.0;
 		if (scale <= 1.001) return;
 
-		var exePath = Path.Combine(GamePath, Binary.MainExeName);
+		var exePath = Path.Combine(GamePath, Profile.MainExe);
 		if (!File.Exists(exePath)) return;
 
 		// "High DPI scaling override: Application" is stored as HIGHDPIAWARE.
@@ -362,10 +362,10 @@ public partial class Game
 		AddProblem(
 			ProblemType.Configuration,
 			Severity.Low,
-			$"Display scaling is [accent]{scale:P0}[/accent], but [accent]{Binary.MainExeName}[/accent] doesn't have [bad]High DPI scaling override[/bad] set to [accent]Application[/accent]. The game window may be cut off.",
+			$"Display scaling is [accent]{scale:P0}[/accent], but [accent]{Profile.MainExe}[/accent] doesn't have [bad]High DPI scaling override[/bad] set to [accent]Application[/accent]. The game window may be cut off.",
 			exePath,
 			solution:
-			$"Right-click [accent]{Binary.MainExeName}[/accent] > Properties > Compatibility > [accent]Change high DPI settings[/accent], then check [accent]Override high DPI scaling behavior[/accent] and set it to [accent]Application[/accent].",
+			$"Right-click [accent]{Profile.MainExe}[/accent] > Properties > Compatibility > [accent]Change high DPI settings[/accent], then check [accent]Override high DPI scaling behavior[/accent] and set it to [accent]Application[/accent].",
 			solutionType: SolutionType.FixHighDpi);
 	}
 

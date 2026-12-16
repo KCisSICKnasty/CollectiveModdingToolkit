@@ -24,6 +24,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Runtime.InteropServices;
 using CollectiveModdingToolkit.Models;
+using CollectiveModdingToolkit.Models.Games;
 using CollectiveModdingToolkit.Services;
 
 namespace CollectiveModdingToolkit.Managers;
@@ -38,20 +39,20 @@ public static class ModManagerDetector
 	// ReSharper disable once UnusedMember.Local
 	private const string DebugManagerVariable = "CMT_DEBUG_MANAGER";
 
-	private static readonly Lazy<Func<IModManager>> Factory = new(DetectFactory);
+	private static readonly Lazy<Func<GameProfile, IModManager>> Factory = new(DetectFactory);
 
 	/// <summary>
-	///     Returns a new instance of the mod manager that launched this app.
+	///     Returns a new instance of the mod manager that launched this app, set up for <paramref name="profile" />.
 	///     Parent processes are only inspected once and later calls reuse that info.
 	/// </summary>
-	public static IModManager Detect() => Factory.Value();
+	public static IModManager Detect(GameProfile profile) => Factory.Value(profile);
 
-	private static Func<IModManager> DetectFactory()
+	private static Func<GameProfile, IModManager> DetectFactory()
 	{
 #if DEBUG
 		if (Environment.GetEnvironmentVariable(DebugManagerVariable) is { Length: > 0 } debugPath &&
-		    FromExePath(debugPath) is not null)
-			return () => FromExePath(debugPath)!;
+		    IsSupportedManager(debugPath))
+			return profile => FromExePath(debugPath, profile)!;
 #endif
 
 		Log.Debug("Detector: inspecting parent processes");
@@ -93,8 +94,8 @@ public static class ModManagerDetector
 				}
 
 				Log.Debug($"Detector: manager exe is {exePath}");
-				if (exePath != null && FromExePath(exePath, parent) is not null)
-					return () => FromExePath(exePath, parent)!;
+				if (exePath != null && IsSupportedManager(exePath))
+					return profile => FromExePath(exePath, profile, parent)!;
 				break;
 			}
 
@@ -104,14 +105,17 @@ public static class ModManagerDetector
 
 		GC.KeepAlive(keepAlive);
 		Log.Debug("Detector: no supported mod manager found");
-		return () => new Unmanaged();
+		return profile => new Unmanaged(profile);
 	}
 
-	private static IModManager? FromExePath(string exePath, Process? process = null) =>
+	private static bool IsSupportedManager(string exePath) =>
+		Path.GetFileNameWithoutExtension(exePath).ToLowerInvariant() is "modorganizer" or "vortex";
+
+	private static IModManager? FromExePath(string exePath, GameProfile profile, Process? process = null) =>
 		Path.GetFileNameWithoutExtension(exePath).ToLowerInvariant() switch
 		{
-			"modorganizer" => new ModOrganizer(exePath, process),
-			"vortex" => new Vortex(exePath),
+			"modorganizer" => new ModOrganizer(exePath, profile, process),
+			"vortex" => new Vortex(exePath, profile),
 			_ => null,
 		};
 }

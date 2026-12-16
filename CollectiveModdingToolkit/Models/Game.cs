@@ -28,6 +28,7 @@ using Avalonia.Collections;
 using CollectiveModdingToolkit.Controls;
 using CollectiveModdingToolkit.Managers;
 using CollectiveModdingToolkit.Models.FileTypes;
+using CollectiveModdingToolkit.Models.Games;
 using CollectiveModdingToolkit.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Microsoft.Win32;
@@ -40,27 +41,14 @@ public partial class Game : ObservableObject
 
 	private static readonly string[] ModuleExtensions = [".esm", ".esl", ".esp"];
 
-	private static readonly string[] GameMasters =
-	[
-		"Fallout4.esm",
-		"Fallout4_VR.esm",
-		"DLCRobot.esm",
-		"DLCworkshop01.esm",
-		"DLCworkshop02.esm",
-		"DLCworkshop03.esm",
-		"DLCCoast.esm",
-		"DLCNukaWorld.esm",
-		"DLCUltraHighResolution.esm",
-	];
-
-	public Game(IModManager manager, string name)
+	public Game(IModManager manager, GameProfile profile)
 	{
 		Manager = manager;
-		Name = name;
-		Log.Debug($"Game: loading {name} via {manager.AppName}");
+		Profile = profile;
+		Log.Debug($"Game: loading {profile.Name} via {manager.AppName}");
 
 		BA2Suffixes = [.. DefaultBA2Suffixes]; // TODO: Remove
-		var gamePath = FindGamePath(manager) ?? throw new DirectoryNotFoundException("Fallout 4 install folder.");
+		var gamePath = FindGamePath(manager) ?? throw new DirectoryNotFoundException($"{profile.Name} install folder.");
 		Log.Debug($"Game: install folder is {gamePath}");
 		GamePath = gamePath;
 		DataPath = Path.Combine(gamePath, "Data");
@@ -68,7 +56,7 @@ public partial class Game : ObservableObject
 
 		if (!Directory.Exists(gamePath)) throw new DirectoryNotFoundException(gamePath);
 
-		var mainExePath = Path.Combine(gamePath, Binary.MainExeName);
+		var mainExePath = Path.Combine(gamePath, profile.MainExe);
 		if (!File.Exists(mainExePath)) throw new FileNotFoundException(mainExePath);
 
 		// From here on, problems are recorded and the app carries on with whatever it can still inspect.
@@ -121,8 +109,10 @@ public partial class Game : ObservableObject
 		//Source = string.Empty;
 	}
 
-	/// <summary>The game chosen at app start (see <c>GameSession.GameName</c>).</summary>
-	public string Name { get; }
+	/// <summary>The game (and variant) being modded, chosen through <c>GameSession</c>.</summary>
+	public GameProfile Profile { get; }
+
+	public string Name => Profile.Name;
 
 	public IModManager Manager { get; }
 
@@ -228,18 +218,6 @@ public partial class Game : ObservableObject
 	/// </summary>
 	internal IniFile? GetGameIni(string fileName) =>
 		Config?.GetLayer(fileName) ?? Prefs?.GetLayer(fileName);
-
-	/// <summary>Whether a plugin (or archive base name) is one of the base game's masters.</summary>
-	internal static bool IsBaseGameName(string name) =>
-		GameMasters.Any(m => !m.StartsWith("DLC", StringComparison.OrdinalIgnoreCase) &&
-		                     Path.GetFileNameWithoutExtension(m).Equals(Path.GetFileNameWithoutExtension(name),
-			                     StringComparison.OrdinalIgnoreCase));
-
-	/// <summary>Whether a plugin (or archive base name) is one of the game's DLC masters.</summary>
-	internal static bool IsDLCName(string name) =>
-		GameMasters.Any(m => m.StartsWith("DLC", StringComparison.OrdinalIgnoreCase) &&
-		                     Path.GetFileNameWithoutExtension(m).Equals(Path.GetFileNameWithoutExtension(name),
-			                     StringComparison.OrdinalIgnoreCase));
 
 	/// <summary>Whether a plugin (or archive base name) is listed in Fallout4.ccc.</summary>
 	internal bool IsCreationClubName(string name) =>
@@ -365,7 +343,7 @@ public partial class Game : ObservableObject
 				? Path.GetFileName(relativePath)
 				: relativePath;
 			Binary binary = new(fileName, fullPath, relativePath, Manager.Resolve(fullPath));
-			if (fileName.Equals(Binary.MainExeName, StringComparison.OrdinalIgnoreCase))
+			if (fileName.Equals(Profile.MainExe, StringComparison.OrdinalIgnoreCase))
 			{
 				ExeVersion = F4SERuntime.Pack(binary.Version);
 				GameVersion = binary.GameVersion;
@@ -397,22 +375,30 @@ public partial class Game : ObservableObject
 		ModulesLoadOrder.Clear();
 		_pluginInis = null;
 
-		foreach (var moduleName in GameMasters) EnableModule(moduleName);
+		foreach (var moduleName in Profile.AllMasters) EnableModule(moduleName);
 
 		// Creation Club plugins listed in Fallout4.ccc are always enabled.
 		ModulesCCC.Clear();
-		var cccPath = Path.Combine(GamePath, "Fallout4.ccc");
-		if (File.Exists(cccPath))
+		var cccPath = Profile.CccFile is { } cccFile ? Path.Combine(GamePath, cccFile) : null;
+		if (cccPath == null)
+		{
+			// This game has no Creation Club list.
+		}
+		else if (File.Exists(cccPath))
 			// TODO: Encoding
+		{
 			foreach (var line in File.ReadAllLines(cccPath, Encoding.UTF8))
 			{
 				var moduleName = line.Trim();
 				if (moduleName.Length > 0 && EnableModule(moduleName)) ModulesCCC.Add(moduleName);
 			}
+		}
 		else
+		{
 			AddProblem(ProblemType.FileNotFound, Severity.Medium,
-				"Fallout4.ccc was not found. It lists the Creation Club plugins that are always enabled, so they can't be counted.",
+				$"{Profile.CccFile} was not found. It lists the Creation Club plugins that are always enabled, so they can't be counted.",
 				cccPath, solution: SolutionVerify, solutionType: SolutionType.VerifyFiles);
+		}
 
 		if (File.Exists(manager.PluginsTxtPath))
 		{

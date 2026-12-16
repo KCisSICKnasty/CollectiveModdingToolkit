@@ -19,7 +19,6 @@
  */
 
 using System;
-using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
@@ -63,7 +62,6 @@ public partial class Computer : ObservableObject
 		Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
 
 	public static readonly string Documents = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
-	public static readonly string DocumentsFallout4 = Path.Combine(Documents, "My Games", "Fallout4");
 
 	public Computer()
 	{

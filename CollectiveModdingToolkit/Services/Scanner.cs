@@ -289,8 +289,8 @@ public static partial class Scanner
 			token.ThrowIfCancellationRequested();
 			progress?.Report(new Progress("Counting race subgraph records...", 1));
 
-			if (!options.BaseGame && Game.IsBaseGameName(name)) continue;
-			if (!options.DLC && Game.IsDLCName(name)) continue;
+			if (!options.BaseGame && game.Profile.IsBaseGameName(name)) continue;
+			if (!options.DLC && game.Profile.IsDLCName(name)) continue;
 			if (!options.CC && game.IsCreationClubName(name)) continue;
 
 			// Unreadable modules are already reported as invalid.
@@ -466,11 +466,11 @@ public static partial class Scanner
 		var split = stem.LastIndexOf(" - ", StringComparison.Ordinal);
 		var baseName = split < 0 ? stem : stem[..split];
 
-		if (Game.IsDLCName(baseName)) return ArchiveOrigin.DLC;
+		if (game.Profile.IsDLCName(baseName)) return ArchiveOrigin.DLC;
 
 		if (game.IsCreationClubName(baseName)) return ArchiveOrigin.CC;
 
-		return whitelisted || Game.IsBaseGameName(baseName) ? ArchiveOrigin.BaseGame : ArchiveOrigin.Mod;
+		return whitelisted || game.Profile.IsBaseGameName(baseName) ? ArchiveOrigin.BaseGame : ArchiveOrigin.Mod;
 	}
 
 	private static void CheckArchiveName(ScanContext c, Entry entry, string fileName)

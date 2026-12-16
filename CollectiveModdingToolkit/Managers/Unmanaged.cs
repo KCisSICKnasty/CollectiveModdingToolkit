@@ -22,15 +22,20 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using CollectiveModdingToolkit.Models;
+using CollectiveModdingToolkit.Models.Games;
 using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace CollectiveModdingToolkit.Managers;
 
-internal class Unmanaged : ObservableObject, IModManager
+internal class Unmanaged(GameProfile profile) : ObservableObject, IModManager
 {
 	// Without a manager the game is always the registry install, which is also where Game looks; cached for this instance.
 	private string? _gamePath;
 	public string AppName { get; } = "Not Found";
+
+	public string PluginsTxtPath { get; } = profile.PluginsTxtPath;
+
+	public string GameIniFolderPath { get; } = profile.DocumentsPath;
 
 	public string? AppPath { get; } = null;
 
@@ -44,9 +49,6 @@ internal class Unmanaged : ObservableObject, IModManager
 
 	//public string? StagePath { get; } = null;
 
-	public string PluginsTxtPath { get; } = Path.Combine(Computer.AppDataLocal, "Fallout4", "plugins.txt");
-
-	public string GameIniFolderPath { get; } = Computer.DocumentsFallout4;
 
 	public IReadOnlyList<string> StagePaths { get; } = [];
 

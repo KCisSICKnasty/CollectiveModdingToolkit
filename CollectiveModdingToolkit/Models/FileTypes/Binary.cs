@@ -32,7 +32,6 @@ namespace CollectiveModdingToolkit.Models.FileTypes;
 
 public class Binary : ObservableObject, IFile
 {
-	internal const string MainExeName = "Fallout4.exe";
 	private static readonly string Archive2Path = Path.Combine("Tools", "Archive2", "Archive2.exe");
 
 	/// <summary>

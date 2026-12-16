@@ -26,6 +26,7 @@ using System.Linq;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using CollectiveModdingToolkit.Models;
+using CollectiveModdingToolkit.Models.Games;
 using CollectiveModdingToolkit.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 
@@ -41,8 +42,11 @@ internal sealed partial class Vortex : ObservableObject, IModManager
 	private readonly List<string> _stagePaths = [];
 
 	/// <param name="exePath">Full path of the running Vortex.exe.</param>
-	public Vortex(string exePath)
+	/// <param name="profile">The game being modded.</param>
+	public Vortex(string exePath, GameProfile profile)
 	{
+		PluginsTxtPath = profile.PluginsTxtPath;
+		GameIniFolderPath = profile.DocumentsPath;
 		AppPath = exePath;
 		AppVersionString = Utilities.GetFileVersion(AppPath, true);
 		AppVersion = AppVersionString == null ? null : new Version(AppVersionString);
@@ -55,8 +59,8 @@ internal sealed partial class Vortex : ObservableObject, IModManager
 	public string? AppVersionString { get; }
 	public string? GamePath { get; private set; }
 	public string? Profile { get; } = null;
-	public string PluginsTxtPath { get; } = Path.Combine(Computer.AppDataLocal, "Fallout4", "plugins.txt");
-	public string GameIniFolderPath { get; } = Computer.DocumentsFallout4;
+	public string PluginsTxtPath { get; }
+	public string GameIniFolderPath { get; }
 
 	/// <summary>
 	///     Staging folders of every deployed mod. Order is not meaningful.

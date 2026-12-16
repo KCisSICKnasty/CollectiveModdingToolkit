@@ -24,6 +24,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using CollectiveModdingToolkit.Managers;
 using CollectiveModdingToolkit.Models;
+using CollectiveModdingToolkit.Models.Games;
 using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace CollectiveModdingToolkit.Services;
@@ -58,9 +59,10 @@ public sealed partial class GameSession : ObservableObject
 			var (modManager, game) = await Task.Run(() =>
 			{
 				Log.Debug("Session: detecting mod manager");
-				var manager = ModManagerDetector.Detect();
+				var profile = GameCatalog.GetProfile(GameName);
+				var manager = ModManagerDetector.Detect(profile);
 				Log.Debug($"Session: using {manager.AppName}");
-				return (manager, new Game(manager, GameName));
+				return (manager, new Game(manager, profile));
 			});
 			ModManager = modManager;
 			Game = game;
@@ -124,8 +126,9 @@ public sealed partial class GameSession : ObservableObject
 			// A fresh manager per load. The previous one may still be in use by a running scan or the old Game.
 			var (modManager, game) = await Task.Run(() =>
 			{
-				var manager = ModManagerDetector.Detect();
-				return (manager, new Game(manager, gameName));
+				var profile = GameCatalog.GetProfile(gameName);
+				var manager = ModManagerDetector.Detect(profile);
+				return (manager, new Game(manager, profile));
 			});
 			GameName = gameName;
 			ModManager = modManager;
