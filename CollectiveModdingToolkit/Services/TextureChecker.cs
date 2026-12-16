@@ -34,7 +34,8 @@ public readonly record struct TextureIssue(
 	ProblemType Type,
 	Severity Severity,
 	string Summary,
-	string? Solution = null);
+	string? Solution = null,
+	SolutionType? Fix = null);
 
 /// <summary>
 ///     Header-level checks for DDS textures, based on vanilla Fallout 4 headers and D3D11's limits.
@@ -53,6 +54,9 @@ public static class TextureChecker
 	private const uint DDPF_YUV = 0x200;
 	private const uint DDPF_LUMINANCE = 0x20000;
 	private const uint CubeFaceMask = 0xFC00;
+
+	/// <summary>Bits of dwCaps that should only ever appear in dwCaps2 (cubemap and the six faces).</summary>
+	private const uint DamagedCapsMask = 0xFE00;
 
 	/// <summary>Problems that may crash the game or break rendering.</summary>
 	private const Severity Error = Severity.Medium;
@@ -98,11 +102,22 @@ public static class TextureChecker
 		var stem = Stem(relative);
 		var suffix = TextureSlotRules.SuffixOf(relative);
 
-		CheckCubemap(issues, dds, relative, suffix);
+		var damaged = IsDamagedCubemap(dds, fileLength);
+		if (damaged)
+			issues.Add(new TextureIssue(ProblemType.TextureCubemap, Error,
+				"This [accent]cubemap[/accent]'s header was [bad]damaged by Archive2[/bad] when the texture was extracted from a BA2. " +
+				"It has all [accent]six faces[/accent] of pixel data, but [warning]isn't flagged as a cubemap[/warning]. " +
+				"If it's packed again, [bad]Archive2 will keep only the first face[/bad].",
+				"[accent]Apply the fix[/accent] to repair the header [i]before[/i] packing it. A backup is saved as [b].bak[/b]. " +
+				"Archives already packed from the damaged file with Archive2 have lost their faces and must be rebuilt.",
+				SolutionType.FixCubemapHeader));
+		else
+			CheckCubemap(issues, dds, relative, suffix);
+
 		CheckDimensions(issues, dds);
 		CheckMips(issues, dds);
 		CheckFormat(issues, dds, relative, suffix, readData);
-		CheckSize(issues, dds, fileLength);
+		if (!damaged) CheckSize(issues, dds, fileLength);
 		CheckNormalOrientation(issues, dds, suffix, readData);
 		CheckName(issues, relative, stem);
 		return issues;
@@ -115,6 +130,30 @@ public static class TextureChecker
 		var dot = name.LastIndexOf('.');
 		return dot >= 0 ? name[..dot] : name;
 	}
+
+	/// <summary>
+	///     True if Archive2 wrote the cubemap and face flags into the wrong header field (over <c>dwCaps</c>, leaving
+	///     <c>dwCaps2</c> zero) and the file still holds six faces of pixels, so it can be repaired.
+	/// </summary>
+	public static bool IsDamagedCubemap(DDS dds, long fileLength)
+	{
+		if (dds.IsVolume || dds.Caps2 != 0 || (dds.Caps & DamagedCapsMask) != DamagedCapsMask ||
+		    dds.Width == 0 || dds.Height == 0 || !IsFormatValid(dds))
+			return false;
+
+		var actual = fileLength - dds.DataOffset;
+
+		// A DX10 header keeps its cubemap flag, so the pixel data is already sized for the faces.
+		if (dds.HasExtendedHeader) return dds.IsCubemap && ExpectedDataSize(dds) == actual;
+
+		// Without the cubemap flag this is the size of one face.
+		return ExpectedDataSize(dds) is { } face && actual == face * 6;
+	}
+
+	/// <summary>True if a non-cubemap texture holds exactly six faces of pixel data.</summary>
+	internal static bool HasSixFaces(DDS dds, long fileLength) =>
+		dds is { IsCubemap: false, IsVolume: false, ArraySize: 1 } && ExpectedDataSize(dds) is { } face &&
+		fileLength - dds.DataOffset == face * 6;
 
 	private static void CheckCubemap(List<TextureIssue> issues, DDS dds, string relative, string suffix)
 	{
@@ -325,11 +364,11 @@ public static class TextureChecker
 			if (declared < FullMipCount(dds) && ExpectedDataSize(dds, FullMipCount(dds)) == actual) return;
 
 			// Six faces of data but no cubemap flag: the other five faces are ignored.
-			if (!dds.IsCubemap && !dds.IsVolume && dds.ArraySize == 1 && actual == expected * 6)
+			if (dds is { IsCubemap: false, IsVolume: false, ArraySize: 1 } && actual == expected * 6)
 			{
 				issues.Add(new TextureIssue(ProblemType.TextureCubemap, Error,
 					"This texture contains [accent]six faces[/accent] of pixel data, but its header is [bad]not flagged as a cubemap[/bad]. Only the first face will be used.",
-					ResaveSolution));
+					ResaveSolution, SolutionType.FixCubemapFlag));
 				return;
 			}
 

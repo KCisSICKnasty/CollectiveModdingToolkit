@@ -49,6 +49,9 @@ internal sealed class Ba2Entry
 	public byte DxgiFormat { get; init; }
 	public bool IsCubemap { get; init; }
 
+	/// <summary>Offset in the archive of the texture record's flags byte (bit 0 = cubemap).</summary>
+	public long FlagsOffset { get; init; }
+
 	/// <summary>Size of the data once unpacked. For a texture this excludes the header.</summary>
 	public long UnpackedSize
 	{
@@ -107,8 +110,9 @@ internal static class Ba2Reader
 		var minimum = count * (texture ? TextureRecordSize : GeneralRecordSize);
 		if (minimum > length - HeaderSize) throw new InvalidDataException("BA2 file count exceeds file size.");
 
-		List<(Ba2Chunk[] Chunks, ushort Height, ushort Width, byte Mips, byte Format, bool Cube)> records =
-			new((int)count);
+		List<(Ba2Chunk[] Chunks, ushort Height, ushort Width, byte Mips, byte Format, bool Cube, long FlagsOffset)>
+			records = new((int)count);
+
 		for (var i = 0; i < count; i++)
 		{
 			token.ThrowIfCancellationRequested();
@@ -124,6 +128,7 @@ internal static class Ba2Reader
 				var width = reader.ReadUInt16();
 				var mips = reader.ReadByte();
 				var format = reader.ReadByte();
+				var flagsOffset = stream.Position;
 				var flags = reader.ReadUInt16();
 
 				if (chunkSize < 20) throw new InvalidDataException("Invalid BA2 texture chunk size.");
@@ -140,7 +145,7 @@ internal static class Ba2Reader
 					stream.Seek(chunkSize - 16, SeekOrigin.Current);
 				}
 
-				records.Add((chunks, height, width, mips, format, (flags & 1) != 0));
+				records.Add((chunks, height, width, mips, format, (flags & 1) != 0, flagsOffset));
 			}
 			else
 			{
@@ -149,7 +154,7 @@ internal static class Ba2Reader
 				var packed = reader.ReadUInt32();
 				var unpacked = reader.ReadUInt32();
 				reader.ReadUInt32(); // BAADF00D
-				records.Add(([new Ba2Chunk(offset, packed, unpacked)], 0, 0, 0, 0, false));
+				records.Add(([new Ba2Chunk(offset, packed, unpacked)], 0, 0, 0, 0, false, 0));
 			}
 		}
 
@@ -173,6 +178,7 @@ internal static class Ba2Reader
 				MipCount = record.Mips,
 				DxgiFormat = record.Format,
 				IsCubemap = record.Cube,
+				FlagsOffset = record.FlagsOffset,
 			});
 		}
 

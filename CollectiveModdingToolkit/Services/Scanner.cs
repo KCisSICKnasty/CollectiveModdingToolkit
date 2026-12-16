@@ -913,7 +913,8 @@ public static partial class Scanner
 		foreach (var issue in TextureChecker.Check(dds, relative, length, readData))
 			if (IsTextureIssueEnabled(c.Options, issue))
 				AddFileProblem(c.Problems, c.Game, c.Manager, entry, issue.Type, issue.Severity,
-					issue.Summary, null, issue.Solution, file);
+					issue.Summary, file.IsTexture && issue.Fix == SolutionType.FixCubemapFlag ? issue.Fix : null,
+					issue.Solution, file);
 	}
 
 	/// <summary>Reports DDS textures with invalid headers, dimensions, formats, or naming.</summary>
@@ -953,7 +954,7 @@ public static partial class Scanner
 		foreach (var issue in TextureChecker.Check(dds, entry.Relative, length, readData))
 			if (IsTextureIssueEnabled(options, issue))
 				AddFileProblem(problems, game, manager, entry, issue.Type, issue.Severity, issue.Summary,
-					null, issue.Solution);
+					issue.Fix == SolutionType.FixCubemapHeader ? issue.Fix : null, issue.Solution);
 	}
 
 	/// <summary>Reads pixel data from a loose texture, given an offset from the end of its header(s).</summary>

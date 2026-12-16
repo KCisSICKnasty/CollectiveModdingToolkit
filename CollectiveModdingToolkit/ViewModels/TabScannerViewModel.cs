@@ -101,7 +101,12 @@ public partial class TabScannerViewModel : ViewModelBase
 	[ObservableProperty] public partial ScanGroup? SelectedGroup { get; set; }
 
 	[ObservableProperty]
-	[NotifyPropertyChangedFor(nameof(CurrentIssue), nameof(CanEditCurrent), nameof(CanViewTexture))]
+	[NotifyPropertyChangedFor(
+		nameof(CurrentIssue),
+		nameof(CanEditCurrent),
+		nameof(CanViewTexture),
+		nameof(CanApplyFix),
+		nameof(FixTooltip))]
 	[NotifyCanExecuteChangedFor(nameof(EditMaterialCommand))]
 	public partial ScanRow? SelectedRow { get; set; }
 
@@ -133,6 +138,10 @@ public partial class TabScannerViewModel : ViewModelBase
 	}
 
 	/// <summary>Whether the selected issue is a DDS texture the viewer can open.</summary>
+	public bool CanApplyFix => CurrentIssue is { CanApplyFix: true };
+
+	public string? FixTooltip => CurrentIssue?.FixTooltip;
+
 	public bool CanViewTexture => CurrentIssue is { IsTextureFile: true };
 
 	private bool CanStartScan() =>
@@ -271,6 +280,28 @@ public partial class TabScannerViewModel : ViewModelBase
 
 	[RelayCommand]
 	private void OpenSettings() => _openSettings?.Invoke();
+
+	/// <summary>Applies the selected issue's fix.</summary>
+	[RelayCommand]
+	private void ApplyFix()
+	{
+		if (CurrentIssue is not { CanApplyFix: true } issue) return;
+
+		if (!issue.ApplyFix())
+		{
+			StatusText = "Fix failed.";
+			return;
+		}
+
+		// _problems.Remove(issue);
+		// BuildGroups();
+		// ResultsInfo = _problems.Count == 0 ? "No problems found." : $"{_problems.Count} results";
+		issue.SolutionType = SolutionType.None;
+		issue.Solution = "[accent]A fix has been applied to this file.[/accent]";
+		var selectedRow = SelectedRow;
+		SelectedRow = selectedRow;
+		StatusText = "Fix applied.";
+	}
 
 	[RelayCommand]
 	private void RevealIssue() => CurrentIssue?.Reveal();

@@ -62,7 +62,9 @@ public partial class OverviewViewModel : GameViewModelBase
 	{
 		if (problem is not { CanApplyFix: true }) return;
 
-		if (Game.ApplyHighDpiFix(problem.FullPath)) await Session.RefreshAsync();
+		var applied = problem.ApplyFix();
+
+		if (applied) await Session.RefreshAsync();
 	}
 
 	[RelayCommand]

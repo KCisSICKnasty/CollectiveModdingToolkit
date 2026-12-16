@@ -373,6 +373,14 @@ along with this program; if not, see <https://www.gnu.org/licenses/>.
 						        IsVisible="{Binding CurrentIssue.FileList, Converter={x:Static ObjectConverters.IsNotNull}, FallbackValue=False}"
 						        Command="{Binding ShowFileListCommand}" />
 
+						<!-- ReSharper disable once Xaml.StyleClassNotFound -->
+						<Button Content="Apply Fix"
+						        Classes="Small Secondary"
+						        HorizontalAlignment="Stretch"
+						        ToolTip.Tip="{Binding FixTooltip}"
+						        IsVisible="{Binding CanApplyFix}"
+						        Command="{Binding ApplyFixCommand}" />
+
 					</StackPanel>
 				</Border>
 			</Grid>

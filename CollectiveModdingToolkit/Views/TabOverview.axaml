@@ -678,7 +678,7 @@ along with this program; if not, see <https://www.gnu.org/licenses/>.
 										        CommandParameter="{Binding}" />
 										<Button Content="Apply Fix"
 										        Padding="6,0"
-										        ToolTip.Tip="Set High DPI scaling override to Application"
+										        ToolTip.Tip="{Binding FixTooltip}"
 										        IsVisible="{Binding CanApplyFix}"
 										        Command="{Binding $parent[UserControl].((vm:OverviewViewModel)DataContext).ApplyFixCommand, FallbackValue={x:Null}}"
 										        CommandParameter="{Binding}" />

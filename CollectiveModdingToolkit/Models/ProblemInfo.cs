@@ -23,6 +23,7 @@ using System.Collections.ObjectModel;
 using System.IO;
 using CollectiveModdingToolkit.Controls;
 using CollectiveModdingToolkit.Models.FileTypes;
+using CollectiveModdingToolkit.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace CollectiveModdingToolkit.Models;
@@ -116,6 +117,8 @@ public enum SolutionType
 	RemoveMod,
 	RemoveModOrDowngrade,
 	FixHighDpi,
+	FixCubemapHeader,
+	FixCubemapFlag,
 }
 
 /// <summary>
@@ -198,14 +201,25 @@ public class ProblemInfo : ObservableObject
 	public string? Mod { get; private set; }
 
 	/// <summary>What the user can do about it.</summary>
-	public string? Solution { get; }
+	public string? Solution { get; internal set; }
 
 	/// <summary><see cref="Solution" /> without markup tags.</summary>
 	public string? SolutionPlain => Solution == null ? null : RichText.Strip(Solution);
 
-	public SolutionType SolutionType { get; }
+	public SolutionType SolutionType { get; internal set; }
 
-	public bool CanApplyFix => SolutionType == SolutionType.FixHighDpi && HasPath;
+	public bool CanApplyFix =>
+		HasPath && (SolutionType == SolutionType.FixHighDpi ||
+		            (SolutionType == SolutionType.FixCubemapHeader && PathType == PathType.File) ||
+		            (SolutionType == SolutionType.FixCubemapFlag && Title != null));
+
+	public string? FixTooltip => SolutionType switch
+	{
+		SolutionType.FixHighDpi => "Set High DPI scaling override to Application",
+		SolutionType.FixCubemapHeader => "Repair the cubemap flags in the DDS header",
+		SolutionType.FixCubemapFlag => "Set the cubemap flag on this texture in the archive",
+		_ => null,
+	};
 
 	/// <summary>A web page that helps with the solution, e.g. a mod to download.</summary>
 	public string? Url { get; private set; }
@@ -293,6 +307,15 @@ public class ProblemInfo : ObservableObject
 		var relative = Path.GetRelativePath(basePath, fullPath);
 		return relative.StartsWith("..", StringComparison.Ordinal) || Path.IsPathRooted(relative) ? fullPath : relative;
 	}
+
+	/// <summary>Applies this problem's fix. Returns false if there is none or it failed.</summary>
+	public bool ApplyFix() => CanApplyFix && SolutionType switch
+	{
+		SolutionType.FixHighDpi => Game.ApplyHighDpiFix(FullPath),
+		SolutionType.FixCubemapHeader => TextureRepair.FixCubemapHeader(FullPath),
+		SolutionType.FixCubemapFlag => TextureRepair.SetArchiveCubemapFlag(FullPath, Title!),
+		_ => false,
+	};
 
 	/// <summary>Opens Explorer at the file or folder this problem is about.</summary>
 	public bool Reveal() => HasPath && Utilities.RevealInExplorer(FullPath);
