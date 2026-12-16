@@ -127,9 +127,6 @@ along with this program; if not, see <https://www.gnu.org/licenses/>.
 				            Orientation="Horizontal"
 				            Spacing="4"
 				            Margin="4,0">
-					<Button Content="Settings"
-					        Classes="Small"
-					        Command="{Binding OpenSettingsCommand}" />
 					<DropDownButton Content="Export"
 					                Classes="Small"
 					                IsEnabled="{Binding !!Issues.Count}">

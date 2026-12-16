@@ -56,7 +56,6 @@ public partial class TabScannerViewModel : ViewModelBase
 	private readonly IClipboardService _clipboard;
 	private readonly IDialogService _dialogs;
 	private readonly Action<string>? _editMaterial;
-	private readonly Action? _openSettings;
 	private readonly GameSession _session;
 	private readonly IShellService _shell;
 	private List<ProblemInfo> _problems = [];
@@ -73,11 +72,9 @@ public partial class TabScannerViewModel : ViewModelBase
 	/// <param name="clipboard">Copies results to the clipboard.</param>
 	/// <param name="dialogs">Shows dialogs.</param>
 	/// <param name="editMaterial">Opens a material file in the editor. Null hides the Edit button's effect.</param>
-	/// <param name="openSettings">Switches to the Settings tab.</param>
 	public TabScannerViewModel(GameSession session, IShellService shell, IClipboardService clipboard,
-		IDialogService dialogs, Action<string>? editMaterial = null, Action? openSettings = null)
+		IDialogService dialogs, Action<string>? editMaterial = null)
 	{
-		_openSettings = openSettings;
 		_editMaterial = editMaterial;
 		_session = session;
 		_shell = shell;
@@ -277,9 +274,6 @@ public partial class TabScannerViewModel : ViewModelBase
 			StatusText = $"Export failed: {e.Message}";
 		}
 	}
-
-	[RelayCommand]
-	private void OpenSettings() => _openSettings?.Invoke();
 
 	/// <summary>Applies the selected issue's fix.</summary>
 	[RelayCommand]

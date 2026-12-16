@@ -51,12 +51,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
 		F4SE = new F4SEViewModel(Session, shell);
 		Archives = new ArchivesViewModel(Session, shell, dialogs);
 		Materials = new MaterialsViewModel(Session, shell, dialogs);
-		Scanner = new TabScannerViewModel(Session, shell, clipboard, dialogs, EditMaterial,
-			() =>
-			{
-				Settings?.SelectedSection = SettingsViewModel.ScannerSection;
-				SelectedTab = SettingsTabIndex;
-			});
+		Scanner = new TabScannerViewModel(Session, shell, clipboard, dialogs, EditMaterial);
 		Downgrader = new DowngraderViewModel(Session, shell, dialogs);
 		Tools = new ToolsViewModel(shell, clipboard);
 		Settings = new SettingsViewModel(shell, Update);
