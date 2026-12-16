@@ -48,6 +48,10 @@
 		<TrimmerRootAssembly Include="Avalonia" />
 		<TrimmerRootAssembly Include="Semi.Avalonia" />
 		<TrimmerRootAssembly Include="CommunityToolkit.Mvvm" />
+		<TrimmerRootAssembly Include="Mutagen.Bethesda.Fallout4" />
+		<TrimmerRootAssembly Include="Mutagen.Bethesda.Core" />
+		<TrimmerRootAssembly Include="Mutagen.Bethesda.Kernel" />
+		<TrimmerRootAssembly Include="Loqui" />
 	</ItemGroup>
 
 	<ItemGroup>
