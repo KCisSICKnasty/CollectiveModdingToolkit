@@ -1,0 +1,19 @@
+{
+	"id": "fallout4",
+	"name": "Fallout 4",
+	"family": "fallout4",
+	"mainExe": "Fallout4.exe",
+	"userDataFolder": "Fallout4",
+	"managerGameNames": ["Fallout 4"],
+	"baseMasters": ["Fallout4.esm"],
+	"dlcMasters": [
+		"DLCRobot.esm",
+		"DLCworkshop01.esm",
+		"DLCworkshop02.esm",
+		"DLCworkshop03.esm",
+		"DLCCoast.esm",
+		"DLCNukaWorld.esm",
+		"DLCUltraHighResolution.esm"
+	],
+	"cccFile": "Fallout4.ccc"
+}

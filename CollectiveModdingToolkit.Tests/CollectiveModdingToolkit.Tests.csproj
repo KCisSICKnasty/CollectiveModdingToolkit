@@ -18,6 +18,7 @@
 
 	<ItemGroup>
 		<None Include="Fixtures\**" CopyToOutputDirectory="PreserveNewest" />
+		<None Include="..\CollectiveModdingToolkit\Assets\Games\**" Link="Games\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
 	</ItemGroup>
 
 	<ItemGroup>
