@@ -31,7 +31,6 @@ using CollectiveModdingToolkit.Models.FileTypes;
 using CollectiveModdingToolkit.Models.Games;
 using CollectiveModdingToolkit.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
-using Microsoft.Win32;
 
 namespace CollectiveModdingToolkit.Models;
 
@@ -48,7 +47,8 @@ public partial class Game : ObservableObject
 		Log.Debug($"Game: loading {profile.Name} via {manager.AppName}");
 
 		BA2Suffixes = [.. DefaultBA2Suffixes]; // TODO: Remove
-		var gamePath = FindGamePath(manager) ?? throw new DirectoryNotFoundException($"{profile.Name} install folder.");
+		var gamePath = FindGamePath(manager, profile.Definition) ??
+		               throw new DirectoryNotFoundException($"{profile.Name} install folder.");
 		Log.Debug($"Game: install folder is {gamePath}");
 		GamePath = gamePath;
 		DataPath = Path.Combine(gamePath, "Data");
@@ -227,44 +227,15 @@ public partial class Game : ObservableObject
 	/// <summary>Keys are lower-cased file names, so lookups ignore case. Use <see cref="ArchiveKey" />.</summary>
 	public static string ArchiveKey(string name) => name.ToLowerInvariant();
 
-	// TODO: Detect steam library folders to find game
 	// TODO: Prompt user to choose between all non-manager game install detections or manual entry
-	// TODO: Game source
-	private static string? FindGamePath(IModManager manager) =>
-		manager.GamePath
-		?? FindInstallPathFromRegistry();
-
-	internal static string? FindInstallPathFromRegistry() =>
-		GetRegistryInstallPath()
-		?? GetRegistryInstallPathGOG();
-
-	private static string? GetRegistryInstallPath()
+	private static string? FindGamePath(IModManager manager, GameDefinition definition)
 	{
-		try
-		{
-			using var key =
-				Registry.LocalMachine.OpenSubKey(@"SOFTWARE\WOW6432Node\Bethesda Softworks\Fallout4");
-			return key?.GetValue("Installed Path")?.ToString();
-		}
-		catch
-		{
-			return null;
-		}
-		// TODO: Specific exceptions
-	}
+		if (manager.GamePath != null) return manager.GamePath;
 
-	private static string? GetRegistryInstallPathGOG()
-	{
-		try
-		{
-			using var key = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\WOW6432Node\GOG.com\Games\1998527297");
-			return key?.GetValue("path")?.ToString();
-		}
-		catch (Exception)
-		{
-			// TODO: Specific exceptions
-			return null;
-		}
+		var installs = InstallFinder.Find(definition);
+		if (installs.Count > 1)
+			Log.Info($"Game: {installs.Count} installs found, using {installs[0].Path} ({installs[0].Store})");
+		return installs.FirstOrDefault()?.Path;
 	}
 
 	private void ReadGameINIs(string path)

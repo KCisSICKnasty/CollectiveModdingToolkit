@@ -15,5 +15,10 @@
 		"DLCNukaWorld.esm",
 		"DLCUltraHighResolution.esm"
 	],
-	"cccFile": "Fallout4.ccc"
+	"cccFile": "Fallout4.ccc",
+	"stores": {
+		"steamAppId": 377160,
+		"gogGameId": "1998527297",
+		"bethesdaRegistryKey": "Fallout4"
+	}
 }

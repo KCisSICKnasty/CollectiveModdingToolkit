@@ -39,7 +39,11 @@ public sealed record GameDefinition(
 	IReadOnlyList<string> ManagerGameNames,
 	IReadOnlyList<string> BaseMasters,
 	IReadOnlyList<string> DlcMasters,
-	string? CccFile);
+	string? CccFile,
+	GameStoreIds? Stores = null);
+
+/// <summary>The ids each store uses for a game. Epic and Xbox installs are found by exe name instead.</summary>
+public sealed record GameStoreIds(int? SteamAppId, string? GogGameId, string? BethesdaRegistryKey);
 
 /// <summary>
 ///     Content layered over a game's install (same exe and user data folders), such as a total conversion.

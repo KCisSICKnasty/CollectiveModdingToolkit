@@ -29,7 +29,7 @@ namespace CollectiveModdingToolkit.Managers;
 
 internal class Unmanaged(GameProfile profile) : ObservableObject, IModManager
 {
-	// Without a manager the game is always the registry install, which is also where Game looks; cached for this instance.
+	// Without a manager the game is always the first install found, which is also where Game looks; cached for this instance.
 	private string? _gamePath;
 	public string AppName { get; } = "Not Found";
 
@@ -59,7 +59,7 @@ internal class Unmanaged(GameProfile profile) : ObservableObject, IModManager
 	/// <summary>Without a manager every file is assumed to be a game-folder file.</summary>
 	public FileOrigin? Resolve(string path)
 	{
-		var gamePath = _gamePath ??= Game.FindInstallPathFromRegistry();
+		var gamePath = _gamePath ??= InstallFinder.FindPath(profile.Definition);
 		if (gamePath == null || !Utilities.TryGetGameRelativePath(gamePath, path, out var fullPath, out _)) return null;
 
 		return File.Exists(fullPath) ? new FileOrigin(FileOriginKind.GameFolder, fullPath) : null;

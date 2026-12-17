@@ -12,7 +12,7 @@ public class GameProfileTests
 {
 	private static readonly string GamesFolder = Path.Combine(AppContext.BaseDirectory, "Games");
 
-	private static GameDefinition LoadFallout4() =>
+	internal static GameDefinition LoadFallout4() =>
 		JsonSerializer.Deserialize(File.ReadAllText(Path.Combine(GamesFolder, "fallout4.json")),
 			AppJsonContext.Default.GameDefinition)!;
 
@@ -55,7 +55,7 @@ public class GameProfileTests
 	public void VariantLayersOverItsParent()
 	{
 		var variant = new VariantDefinition("test", "Test Variant", "fallout4",
-			ManagerGameNames: ["Fallout 4 Test"], AddedMasters: ["TestWorld.esm"]);
+			["Fallout 4 Test"], AddedMasters: ["TestWorld.esm"]);
 		var profile = new GameProfile(LoadFallout4(), variant);
 
 		Assert.Equal("Test Variant", profile.Name);
@@ -70,4 +70,15 @@ public class GameProfileTests
 	public void VariantMustMatchItsParent() =>
 		Assert.Throws<ArgumentException>(() =>
 			new GameProfile(LoadFallout4(), new VariantDefinition("x", "X", "skyrimse")));
+
+	[Fact]
+	public void FoundInstallsAreDistinctAndHaveTheExe()
+	{
+		var game = LoadFallout4();
+		var installs = InstallFinder.Find(game);
+
+		// Depends on the machine, but whatever is found must be real and listed once.
+		Assert.All(installs, i => Assert.True(File.Exists(Path.Combine(i.Path, game.MainExe)), i.Path));
+		Assert.Equal(installs.Count, installs.Select(i => i.Path.ToLowerInvariant()).Distinct().Count());
+	}
 }

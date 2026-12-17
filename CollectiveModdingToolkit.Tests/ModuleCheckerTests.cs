@@ -3,8 +3,8 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading;
-using CollectiveModdingToolkit.Models;
 using CollectiveModdingToolkit.Models.FileTypes;
+using CollectiveModdingToolkit.Models.Games;
 using CollectiveModdingToolkit.Services;
 using Xunit;
 
@@ -40,7 +40,7 @@ public class ModuleCheckerTests
 
 	private static string FindFallout4Master()
 	{
-		var installPath = Game.FindInstallPathFromRegistry();
+		var installPath = InstallFinder.FindPath(GameProfileTests.LoadFallout4());
 		var masterPath = installPath == null
 			? null
 			: Path.Combine(installPath, "Data", Master);
