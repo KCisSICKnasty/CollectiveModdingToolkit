@@ -40,14 +40,18 @@ public partial class Game : ObservableObject
 
 	private static readonly string[] ModuleExtensions = [".esm", ".esl", ".esp"];
 
-	public Game(IModManager manager, GameProfile profile)
+	/// <param name="manager">The mod manager the app was launched from.</param>
+	/// <param name="detection">The game and variant to load, from <see cref="VariantDetector" />.</param>
+	public Game(IModManager manager, VariantDetection detection)
 	{
 		Manager = manager;
+		Detection = detection;
+		var profile = detection.Profile;
 		Profile = profile;
 		Log.Debug($"Game: loading {profile.Name} via {manager.AppName}");
 
 		BA2Suffixes = [.. DefaultBA2Suffixes]; // TODO: Remove
-		var gamePath = FindGamePath(manager, profile.Definition) ??
+		var gamePath = detection.GamePath ??
 		               throw new DirectoryNotFoundException($"{profile.Name} install folder.");
 		Log.Debug($"Game: install folder is {gamePath}");
 		GamePath = gamePath;
@@ -111,6 +115,9 @@ public partial class Game : ObservableObject
 
 	/// <summary>The game (and variant) being modded, chosen through <c>GameSession</c>.</summary>
 	public GameProfile Profile { get; }
+
+	/// <summary>How <see cref="Profile" /> was chosen.</summary>
+	public VariantDetection Detection { get; }
 
 	public string Name => Profile.Name;
 
@@ -226,17 +233,6 @@ public partial class Game : ObservableObject
 
 	/// <summary>Keys are lower-cased file names, so lookups ignore case. Use <see cref="ArchiveKey" />.</summary>
 	public static string ArchiveKey(string name) => name.ToLowerInvariant();
-
-	// TODO: Prompt user to choose between all non-manager game install detections or manual entry
-	private static string? FindGamePath(IModManager manager, GameDefinition definition)
-	{
-		if (manager.GamePath != null) return manager.GamePath;
-
-		var installs = InstallFinder.Find(definition);
-		if (installs.Count > 1)
-			Log.Info($"Game: {installs.Count} installs found, using {installs[0].Path} ({installs[0].Store})");
-		return installs.FirstOrDefault()?.Path;
-	}
 
 	private void ReadGameINIs(string path)
 	{

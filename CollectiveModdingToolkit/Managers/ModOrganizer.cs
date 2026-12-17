@@ -112,6 +112,8 @@ internal class ModOrganizer : ObservableObject, IModManager
 
 	public string? Profile { get; private set; }
 
+	public string? GameName { get; private set; }
+
 	public string GameIniFolderPath { get; private set; } = string.Empty;
 	public string PluginsTxtPath { get; private set; } = string.Empty;
 	public IReadOnlyList<string> StagePaths => _stagePaths;
@@ -255,8 +257,11 @@ internal class ModOrganizer : ObservableObject, IModManager
 
 		//gameName=Fallout 4
 		var gameName = ini.GetString("General", "gameName")?.Trim();
-		if (!string.IsNullOrEmpty(gameName) &&
-		    !_profile.ManagerGameNames.Contains(gameName, StringComparer.OrdinalIgnoreCase))
+		GameName = string.IsNullOrEmpty(gameName) ? null : gameName;
+		// An instance for the game or any of its variants is fine; which one is for the variant detection to say.
+		if (GameName != null && !_profile.Definition.ManagerGameNames
+			    .Concat(GameCatalog.VariantsOf(_profile.Definition).SelectMany(v => v.ManagerGameNames ?? []))
+			    .Contains(GameName, StringComparer.OrdinalIgnoreCase))
 		{
 			ErrorReporter.Current.Critical(message:
 				$"This Mod Organizer instance is for \"{gameName}\", but the app is set to {_profile.Name}.\n\n{iniPath}");

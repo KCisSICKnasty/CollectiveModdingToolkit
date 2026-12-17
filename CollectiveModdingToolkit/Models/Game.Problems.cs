@@ -124,6 +124,7 @@ public partial class Game
 	{
 		foreach (var (name, check) in new (string, Action)[]
 		         {
+			         ("game variant", CheckVariant),
 			         ("mod manager", CheckModManager),
 			         ("game version", CheckGameVersion),
 			         ("binaries", CheckBinaries),
@@ -146,6 +147,23 @@ public partial class Game
 		List<ProblemInfo> sorted = [.. Problems.OrderByDescending(p => p.Severity)];
 		Problems.Clear();
 		foreach (var problem in sorted) Problems.Add(problem);
+	}
+
+	private void CheckVariant()
+	{
+		if (Detection.Note != null)
+			AddProblem(ProblemType.Configuration, Severity.Low, Detection.Note);
+
+		if (Profile.RequiredGameVersions.Count == 0 ||
+		    GameVersion is Models.GameVersion.Unknown or Models.GameVersion.NotFound ||
+		    Profile.RequiredGameVersions.Contains(GameVersion)) return;
+
+		var exe = Binaries.FirstOrDefault(b => b.Name.Equals(Profile.MainExe, StringComparison.OrdinalIgnoreCase));
+		AddProblem(ProblemType.WrongVersion, Severity.Critical,
+			$"{Profile.Name} requires the [accent]{string.Join(" or ", Profile.RequiredGameVersions)}[/accent] version of the game, but this install is [bad]{GameVersion}[/bad].",
+			exe?.RealPath,
+			exe?.Mod,
+			"Downgrade the game with the Downgrader tab.");
 	}
 
 	private void CheckModManager()

@@ -18,7 +18,8 @@
 
 	<ItemGroup>
 		<None Include="Fixtures\**" CopyToOutputDirectory="PreserveNewest" />
-		<None Include="..\CollectiveModdingToolkit\Assets\Games\**" Link="Games\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+		<None Include="..\CollectiveModdingToolkit\Assets\Games\**" Link="Assets\Games\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+		<None Include="..\CollectiveModdingToolkit\Assets\External\Bethini-Pie-Fallout-4-Plugin\settings.json" Link="Assets\External\Bethini-Pie-Fallout-4-Plugin\settings.json" CopyToOutputDirectory="PreserveNewest" />
 	</ItemGroup>
 
 	<ItemGroup>

@@ -23,7 +23,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
-using Avalonia.Platform;
+using System.Text.Json.Serialization.Metadata;
 using CollectiveModdingToolkit.Services;
 
 namespace CollectiveModdingToolkit.Models.Games;
@@ -34,7 +34,7 @@ public static class GameCatalog
 	private const string Folder = "avares://CollectiveModdingToolkit/Assets/Games/";
 
 	private static readonly string[] GameFiles = ["fallout4.json"];
-	private static readonly string[] VariantFiles = [];
+	private static readonly string[] VariantFiles = ["variants/fallout4-london.json"];
 
 	private static readonly Lazy<IReadOnlyList<GameDefinition>> LazyGames =
 		new(() => Load(GameFiles, AppJsonContext.Default.GameDefinition));
@@ -58,16 +58,29 @@ public static class GameCatalog
 		return new GameProfile(game);
 	}
 
+	public static IEnumerable<VariantDefinition> VariantsOf(GameDefinition game) =>
+		Variants.Where(v => v.Parent.Equals(game.Id, StringComparison.OrdinalIgnoreCase));
+
+	/// <summary>
+	///     Resolves a chosen name to its game. A variant's name is a choice of that variant; a game's name leaves the
+	///     variant to be detected.
+	/// </summary>
+	public static (GameDefinition Game, VariantDefinition? Variant) Resolve(string name)
+	{
+		var profile = GetProfile(name);
+		return (profile.Definition, profile.Variant);
+	}
+
 	public static GameDefinition GetGame(string id) =>
 		Games.FirstOrDefault(g => g.Id.Equals(id, StringComparison.OrdinalIgnoreCase)) ??
 		throw new InvalidDataException($"Unknown game id \"{id}\".");
 
-	private static List<T> Load<T>(string[] files, System.Text.Json.Serialization.Metadata.JsonTypeInfo<T> info)
+	private static List<T> Load<T>(string[] files, JsonTypeInfo<T> info)
 	{
 		List<T> result = [];
 		foreach (var file in files)
 		{
-			using var stream = AssetLoader.Open(new Uri(Folder + file));
+			using var stream = AssetFiles.Open(new Uri(Folder + file));
 			result.Add(JsonSerializer.Deserialize(stream, info) ??
 			           throw new InvalidDataException($"{file} is empty."));
 		}

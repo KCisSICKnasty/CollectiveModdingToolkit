@@ -10,7 +10,7 @@ namespace CollectiveModdingToolkit.Tests;
 
 public class GameProfileTests
 {
-	private static readonly string GamesFolder = Path.Combine(AppContext.BaseDirectory, "Games");
+	private static readonly string GamesFolder = Path.Combine(AppContext.BaseDirectory, "Assets", "Games");
 
 	internal static GameDefinition LoadFallout4() =>
 		JsonSerializer.Deserialize(File.ReadAllText(Path.Combine(GamesFolder, "fallout4.json")),
@@ -63,7 +63,7 @@ public class GameProfileTests
 		Assert.Contains("Fallout 4 Test", profile.ManagerGameNames);
 		Assert.Contains("Fallout 4", profile.ManagerGameNames);
 		Assert.True(profile.IsBaseGameName("TestWorld - Textures1"));
-		Assert.Equal("TestWorld.esm", profile.AllMasters.ElementAt(1));
+		Assert.Equal("TestWorld.esm", profile.AllMasters.Last());
 	}
 
 	[Fact]

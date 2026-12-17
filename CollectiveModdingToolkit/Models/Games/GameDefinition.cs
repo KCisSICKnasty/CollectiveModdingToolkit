@@ -49,13 +49,24 @@ public sealed record GameStoreIds(int? SteamAppId, string? GogGameId, string? Be
 ///     Content layered over a game's install (same exe and user data folders), such as a total conversion.
 ///     Merged with its parent by <see cref="GameProfile" />.
 /// </summary>
+/// <param name="MarkerFiles">Data files whose presence means the variant's content is installed.</param>
+/// <param name="AddedMasters">Plugins the variant always enables, loaded after the game's DLC.</param>
+/// <param name="DlcListEntries">Plugins in DLCList.txt that activate the variant.</param>
+/// <param name="RequiredGameVersions">Game versions (see <c>GameVersion</c>) the variant runs on. Null means any.</param>
+/// <param name="IniDefaults">
+///     INI files in <c>Assets/Games/defaults/&lt;id&gt;</c> whose values replace the game's
+///     defaults.
+/// </param>
 public sealed record VariantDefinition(
 	string Id,
 	string Name,
 	string Parent,
 	IReadOnlyList<string>? ManagerGameNames = null,
 	IReadOnlyList<string>? MarkerFiles = null,
-	IReadOnlyList<string>? AddedMasters = null);
+	IReadOnlyList<string>? AddedMasters = null,
+	IReadOnlyList<string>? DlcListEntries = null,
+	IReadOnlyList<string>? RequiredGameVersions = null,
+	IReadOnlyList<string>? IniDefaults = null);
 
 /// <summary>A <see cref="GameDefinition" /> with an optional <see cref="VariantDefinition" /> applied.</summary>
 public sealed class GameProfile
@@ -92,7 +103,14 @@ public sealed class GameProfile
 	public IReadOnlyList<string> DlcMasters => Definition.DlcMasters;
 
 	/// <summary>Every plugin the game has enabled by default, before plugins.txt and the .ccc.</summary>
-	public IEnumerable<string> AllMasters => BaseMasters.Concat(DlcMasters);
+	public IEnumerable<string> AllMasters =>
+		Definition.BaseMasters.Concat(DlcMasters).Concat(Variant?.AddedMasters ?? []);
+
+	/// <summary>DLCList.txt, which the game reads to find the plugins that are enabled as DLC.</summary>
+	public string DlcListPath => Path.Combine(AppDataPath, "DLCList.txt");
+
+	/// <summary>Game versions the profile runs on, or empty for any.</summary>
+	public IReadOnlyList<string> RequiredGameVersions => Variant?.RequiredGameVersions ?? [];
 
 	public string? CccFile => Definition.CccFile;
 

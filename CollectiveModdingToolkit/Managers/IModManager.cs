@@ -37,6 +37,9 @@ public interface IModManager
 
 	string? Profile { get; }
 
+	/// <summary>The game the manager says it's set up for (MO2's <c>gameName</c>), or null if it doesn't say.</summary>
+	string? GameName => null;
+
 	//string? StagePath { get; }
 	string PluginsTxtPath { get; }
 

@@ -1,0 +1,14 @@
+{
+	"id": "fallout4-london",
+	"name": "Fallout 4 London",
+	"parent": "fallout4",
+	"managerGameNames": ["Fallout 4 London"],
+	"markerFiles": ["LondonWorldSpace.esm"],
+	"dlcListEntries": ["LondonWorldSpace.esm"],
+	"addedMasters": [
+		"LondonWorldSpace.esm",
+		"LondonWorldSpace-DLCBlock.esp"
+	],
+	"requiredGameVersions": ["Old-Gen", "Down-Grade"],
+	"iniDefaults": ["Fallout4.ini", "Fallout4Prefs.ini"]
+}

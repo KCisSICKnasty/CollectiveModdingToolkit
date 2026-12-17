@@ -264,7 +264,8 @@ public partial class TabScannerViewModel : ViewModelBase
 
 		try
 		{
-			await File.WriteAllTextAsync(path, HtmlReport.Build(_problems, ModName, _session.GameName),
+			await File.WriteAllTextAsync(path,
+				HtmlReport.Build(_problems, ModName, _session.Game?.Name ?? _session.GameName),
 				new UTF8Encoding(false));
 			_shell.Reveal(path);
 		}

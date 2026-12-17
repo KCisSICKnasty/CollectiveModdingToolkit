@@ -59,10 +59,7 @@ public sealed partial class GameSession : ObservableObject
 			var (modManager, game) = await Task.Run(() =>
 			{
 				Log.Debug("Session: detecting mod manager");
-				var profile = GameCatalog.GetProfile(GameName);
-				var manager = ModManagerDetector.Detect(profile);
-				Log.Debug($"Session: using {manager.AppName}");
-				return (manager, new Game(manager, profile));
+				return CreateGame(GameName);
 			});
 			ModManager = modManager;
 			Game = game;
@@ -79,6 +76,27 @@ public sealed partial class GameSession : ObservableObject
 		Log.Debug("Session: waiting for hardware detection");
 		await computerTask;
 		Log.Debug("Session: initial load finished");
+	}
+
+	/// <summary>
+	///     Loads a game for the name chosen. A variant's name forces that variant; a game's name has the variant
+	///     detected from the mod manager and the install.
+	/// </summary>
+	private static (IModManager Manager, Game Game) CreateGame(string name)
+	{
+		var (definition, selected) = GameCatalog.Resolve(name);
+
+		// The manager is set up for the game itself; every variant shares its install and user-data folders.
+		var manager = ModManagerDetector.Detect(new GameProfile(definition));
+		Log.Debug($"Session: using {manager.AppName}");
+
+		var detection = selected == null
+			? VariantDetector.Detect(definition, manager)
+			: new VariantDetection(new GameProfile(definition, selected),
+				manager.GamePath ?? InstallFinder.FindPath(definition), VariantSource.Selected);
+		Log.Info(
+			$"Session: {detection.Profile.Name} ({detection.Source}{(detection.Detail == null ? "" : $": {detection.Detail}")})");
+		return (manager, new Game(manager, detection));
 	}
 
 	private static Task<Computer> GetSharedComputer()
@@ -124,12 +142,7 @@ public sealed partial class GameSession : ObservableObject
 		try
 		{
 			// A fresh manager per load. The previous one may still be in use by a running scan or the old Game.
-			var (modManager, game) = await Task.Run(() =>
-			{
-				var profile = GameCatalog.GetProfile(gameName);
-				var manager = ModManagerDetector.Detect(profile);
-				return (manager, new Game(manager, profile));
-			});
+			var (modManager, game) = await Task.Run(() => { return CreateGame(gameName); });
 			GameName = gameName;
 			ModManager = modManager;
 			Game = game;
