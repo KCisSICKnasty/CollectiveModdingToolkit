@@ -16,6 +16,12 @@
 		"DLCUltraHighResolution.esm"
 	],
 	"cccFile": "Fallout4.ccc",
+	"features": [
+		"scriptExtender",
+		"ba2",
+		"materials",
+		"downgrader"
+	],
 	"stores": {
 		"steamAppId": 377160,
 		"gogGameId": "1998527297",

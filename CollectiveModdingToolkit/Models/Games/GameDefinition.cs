@@ -40,7 +40,24 @@ public sealed record GameDefinition(
 	IReadOnlyList<string> BaseMasters,
 	IReadOnlyList<string> DlcMasters,
 	string? CccFile,
-	GameStoreIds? Stores = null);
+	GameStoreIds? Stores = null,
+	IReadOnlyList<string>? Features = null);
+
+/// <summary>Names of the optional things a game supports. The app hides tabs for the ones a game lacks.</summary>
+public static class GameFeature
+{
+	/// <summary>F4SE, SKSE and the like: the tab listing script extender plugins.</summary>
+	public const string ScriptExtender = "scriptExtender";
+
+	/// <summary>BA2 archives: the Archives tab and the archive checks.</summary>
+	public const string Ba2 = "ba2";
+
+	/// <summary>BGSM/BGEM materials: the Materials tab and the material checks.</summary>
+	public const string Materials = "materials";
+
+	/// <summary>Patching the game to an older version.</summary>
+	public const string Downgrader = "downgrader";
+}
 
 /// <summary>The ids each store uses for a game. Epic and Xbox installs are found by exe name instead.</summary>
 public sealed record GameStoreIds(int? SteamAppId, string? GogGameId, string? BethesdaRegistryKey);
@@ -113,6 +130,10 @@ public sealed class GameProfile
 	public IReadOnlyList<string> RequiredGameVersions => Variant?.RequiredGameVersions ?? [];
 
 	public string? CccFile => Definition.CccFile;
+
+	/// <summary>Whether the game supports a <see cref="GameFeature" />.</summary>
+	public bool Has(string feature) =>
+		Definition.Features?.Contains(feature, StringComparer.OrdinalIgnoreCase) == true;
 
 	/// <summary>Whether a plugin (or archive base name) belongs to the base game rather than DLC.</summary>
 	public bool IsBaseGameName(string name) => BaseMasters.Any(m => SameStem(m, name));

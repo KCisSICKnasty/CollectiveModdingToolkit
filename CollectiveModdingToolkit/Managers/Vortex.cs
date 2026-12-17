@@ -39,14 +39,17 @@ namespace CollectiveModdingToolkit.Managers;
 internal sealed partial class Vortex : ObservableObject, IModManager
 {
 	private readonly Dictionary<string, DeployedFile> _deployed = new(StringComparer.OrdinalIgnoreCase);
+	private readonly string? _installPath;
 	private readonly GameProfile _profile;
 	private readonly List<string> _stagePaths = [];
 
 	/// <param name="exePath">Full path of the running Vortex.exe.</param>
 	/// <param name="profile">The game being modded.</param>
-	public Vortex(string exePath, GameProfile profile)
+	/// <param name="installPath">The install the user chose, or null to use the first one found.</param>
+	public Vortex(string exePath, GameProfile profile, string? installPath = null)
 	{
 		_profile = profile;
+		_installPath = installPath;
 		PluginsTxtPath = profile.PluginsTxtPath;
 		GameIniFolderPath = profile.DocumentsPath;
 		AppPath = exePath;
@@ -101,7 +104,7 @@ internal sealed partial class Vortex : ObservableObject, IModManager
 		_deployed.Clear();
 		_stagePaths.Clear();
 
-		GamePath = InstallFinder.FindPath(_profile.Definition);
+		GamePath = _installPath ?? InstallFinder.FindPath(_profile.Definition);
 		if (GamePath == null || !Directory.Exists(GamePath)) return;
 
 		// Game root and Data.

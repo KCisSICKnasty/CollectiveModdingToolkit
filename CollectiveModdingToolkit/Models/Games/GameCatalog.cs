@@ -47,6 +47,16 @@ public static class GameCatalog
 
 	public static GameDefinition Default => Games[0];
 
+	/// <summary>Every game and variant the user can pick, games first with their variants after.</summary>
+	public static IReadOnlyList<Choice> Choices =>
+	[
+		.. Games.SelectMany(g => new[]
+			{
+				new Choice(g.Name, VariantsOf(g).Any() ? $"{g.Name} (detect variant)" : g.Name),
+			}
+			.Concat(VariantsOf(g).Select(v => new Choice(v.Name, v.Name)))),
+	];
+
 	/// <summary>The profile for a game or variant, matched by display name.</summary>
 	public static GameProfile GetProfile(string name)
 	{
@@ -57,6 +67,10 @@ public static class GameCatalog
 		           throw new ArgumentException($"Unknown game \"{name}\".", nameof(name));
 		return new GameProfile(game);
 	}
+
+	/// <summary>Whether a name picks a known game or variant.</summary>
+	public static bool IsKnown(string? name) =>
+		name != null && Choices.Any(c => c.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
 
 	public static IEnumerable<VariantDefinition> VariantsOf(GameDefinition game) =>
 		Variants.Where(v => v.Parent.Equals(game.Id, StringComparison.OrdinalIgnoreCase));
@@ -87,4 +101,7 @@ public static class GameCatalog
 
 		return result;
 	}
+
+	/// <summary>One entry in a game picker: a game (variant detected) or a specific variant.</summary>
+	public sealed record Choice(string Name, string Label);
 }

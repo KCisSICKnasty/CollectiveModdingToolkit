@@ -19,7 +19,9 @@
  */
 
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using CollectiveModdingToolkit.Managers;
@@ -44,11 +46,20 @@ public sealed partial class GameSession : ObservableObject
 	[ObservableProperty] public partial bool CanRefresh { get; private set; }
 
 	/// <summary>
-	///     The game being modded. Chosen by the user at start-up and changeable later through <see cref="SwitchGameAsync" />.
+	///     The game the user chose (see <see cref="AppSettings.Game" />). <see cref="Game" /> says what was actually
+	///     loaded, including its variant. Change it with <see cref="SwitchGameAsync" />.
 	/// </summary>
 	[ObservableProperty]
-	public partial string GameName { get; private set; } = "Fallout 4";
-	// TODO: Actually support other games.
+	public partial string GameName { get; private set; } =
+		GameCatalog.IsKnown(AppSettings.Current.Game) ? AppSettings.Current.Game : GameCatalog.Default.Name;
+
+	/// <summary>The install folder the user chose, or null to use the first one found.</summary>
+	[ObservableProperty]
+	public partial string? InstallPath { get; private set; } = AppSettings.Current.GameInstallPath;
+
+	/// <summary>Every install of the loaded game found on this PC, for choosing between.</summary>
+	[ObservableProperty]
+	public partial IReadOnlyList<GameInstall> Installs { get; private set; } = [];
 
 	public async Task LoadAsync()
 	{
@@ -56,12 +67,13 @@ public sealed partial class GameSession : ObservableObject
 		var computerTask = LoadComputerAsync();
 		try
 		{
-			var (modManager, game) = await Task.Run(() =>
+			var (modManager, game, installs) = await Task.Run(() =>
 			{
 				Log.Debug("Session: detecting mod manager");
-				return CreateGame(GameName);
+				return CreateGame(GameName, InstallPath);
 			});
 			ModManager = modManager;
+			Installs = installs;
 			Game = game;
 			CanRefresh = true;
 			Log.Debug("Session: game loaded");
@@ -82,21 +94,29 @@ public sealed partial class GameSession : ObservableObject
 	///     Loads a game for the name chosen. A variant's name forces that variant; a game's name has the variant
 	///     detected from the mod manager and the install.
 	/// </summary>
-	private static (IModManager Manager, Game Game) CreateGame(string name)
+	private static (IModManager Manager, Game Game, IReadOnlyList<GameInstall> Installs) CreateGame(string name,
+		string? installPath)
 	{
 		var (definition, selected) = GameCatalog.Resolve(name);
 
 		// The manager is set up for the game itself; every variant shares its install and user-data folders.
-		var manager = ModManagerDetector.Detect(new GameProfile(definition));
+		var installs = InstallFinder.Find(definition);
+		if (installPath != null && !installs.Any(i => i.Path.Equals(installPath, StringComparison.OrdinalIgnoreCase)))
+		{
+			Log.Warning($"Session: the chosen install {installPath} wasn't found, so it's being ignored");
+			installPath = null;
+		}
+
+		var manager = ModManagerDetector.Detect(new GameProfile(definition), installPath);
 		Log.Debug($"Session: using {manager.AppName}");
 
 		var detection = selected == null
-			? VariantDetector.Detect(definition, manager)
+			? VariantDetector.Detect(definition, manager, installPath: installPath)
 			: new VariantDetection(new GameProfile(definition, selected),
-				manager.GamePath ?? InstallFinder.FindPath(definition), VariantSource.Selected);
+				manager.GamePath ?? installPath ?? installs.FirstOrDefault()?.Path, VariantSource.Selected);
 		Log.Info(
 			$"Session: {detection.Profile.Name} ({detection.Source}{(detection.Detail == null ? "" : $": {detection.Detail}")})");
-		return (manager, new Game(manager, detection));
+		return (manager, new Game(manager, detection), installs);
 	}
 
 	private static Task<Computer> GetSharedComputer()
@@ -124,16 +144,20 @@ public sealed partial class GameSession : ObservableObject
 	}
 
 	/// <summary>Reloads the current game (and mod manager state) off the UI thread, then swaps it in.</summary>
-	public Task RefreshAsync() => ReloadAsync(GameName);
+	public Task RefreshAsync() => ReloadAsync(GameName, InstallPath);
 
-	/// <summary>Switches to another game and loads it. Does nothing while a load is already running.</summary>
-	public Task SwitchGameAsync(string gameName)
+	/// <summary>
+	///     Switches to another game, variant or install and loads it, remembering the choice once it loads.
+	///     Does nothing while a load is already running.
+	/// </summary>
+	/// <param name="installPath">The install to use, or null for the first one found.</param>
+	public Task SwitchGameAsync(string gameName, string? installPath = null)
 	{
 		ArgumentException.ThrowIfNullOrWhiteSpace(gameName);
-		return ReloadAsync(gameName);
+		return ReloadAsync(gameName, installPath);
 	}
 
-	private async Task ReloadAsync(string gameName)
+	private async Task ReloadAsync(string gameName, string? installPath)
 	{
 		if (!CanRefresh) return;
 
@@ -142,9 +166,13 @@ public sealed partial class GameSession : ObservableObject
 		try
 		{
 			// A fresh manager per load. The previous one may still be in use by a running scan or the old Game.
-			var (modManager, game) = await Task.Run(() => { return CreateGame(gameName); });
+			var (modManager, game, installs) = await Task.Run(() =>  CreateGame(gameName, installPath));
 			GameName = gameName;
+			InstallPath = installPath;
+			AppSettings.Current.Game = gameName;
+			AppSettings.Current.GameInstallPath = installPath;
 			ModManager = modManager;
+			Installs = installs;
 			Game = game;
 			CanRefresh = true;
 		}

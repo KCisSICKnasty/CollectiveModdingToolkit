@@ -49,6 +49,57 @@ along with this program; if not, see <https://www.gnu.org/licenses/>.
 			            VerticalAlignment="Top"
 			            HorizontalAlignment="Left">
 
+					<ctrl:GroupBox Header="Game">
+						<StackPanel Orientation="Vertical"
+						            Spacing="5"
+						            Width="420">
+							<TextBlock Classes="Small" Text="Game" />
+							<ComboBox ItemsSource="{Binding GameChoices}"
+							          SelectedItem="{Binding SelectedGame, Mode=TwoWay}"
+							          IsEnabled="{Binding CanChooseGame}"
+							          HorizontalAlignment="Stretch">
+								<ComboBox.ItemTemplate>
+									<DataTemplate>
+										<TextBlock Text="{Binding Label}" />
+									</DataTemplate>
+								</ComboBox.ItemTemplate>
+							</ComboBox>
+							<TextBlock Classes="Small" Text="Variant" IsVisible="{Binding HasVariants}" />
+							<ComboBox ItemsSource="{Binding VariantChoices}"
+							          SelectedItem="{Binding SelectedVariant, Mode=TwoWay}"
+							          IsEnabled="{Binding CanChooseGame}"
+							          IsVisible="{Binding HasVariants}"
+							          HorizontalAlignment="Stretch">
+								<ComboBox.ItemTemplate>
+									<DataTemplate>
+										<TextBlock Text="{Binding Label}" />
+									</DataTemplate>
+								</ComboBox.ItemTemplate>
+							</ComboBox>
+							<TextBlock Classes="Small" Text="Install" />
+							<ComboBox ItemsSource="{Binding InstallChoices}"
+							          SelectedItem="{Binding SelectedInstall, Mode=TwoWay}"
+							          IsEnabled="{Binding CanChooseInstall}"
+							          HorizontalAlignment="Stretch">
+								<ComboBox.ItemTemplate>
+									<DataTemplate>
+										<TextBlock Text="{Binding Label}" />
+									</DataTemplate>
+								</ComboBox.ItemTemplate>
+							</ComboBox>
+							<Button Content="Browse for install folder..."
+							        Command="{Binding BrowseInstallCommand}"
+							        IsEnabled="{Binding CanChooseInstall}" />
+							<TextBlock Classes="Small Bad"
+							           TextWrapping="Wrap"
+							           Text="{Binding InstallError}"
+							           IsVisible="{Binding InstallError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+							<TextBlock Classes="Small"
+							           TextWrapping="Wrap"
+							           Text="{Binding DetectedGame, StringFormat='Loaded: {0}'}" />
+						</StackPanel>
+					</ctrl:GroupBox>
+
 				<ctrl:GroupBox Header="Log Level">
 					<StackPanel Orientation="Vertical"
 					            ToolTip.Tip="How much detail is written to the log file. Debug is the most useful when reporting a problem.">

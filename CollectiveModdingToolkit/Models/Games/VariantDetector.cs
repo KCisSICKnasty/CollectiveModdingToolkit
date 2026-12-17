@@ -62,13 +62,15 @@ public sealed record VariantDetection(
 public static class VariantDetector
 {
 	/// <param name="dlcListPath">DLCList.txt to read, for tests. Defaults to the game's own.</param>
-	public static VariantDetection Detect(GameDefinition game, IModManager manager, string? dlcListPath = null) =>
-		Detect(game, manager, GameCatalog.VariantsOf(game).ToList(), dlcListPath);
+	/// <param name="installPath">The install the user chose, used when the mod manager doesn't name one.</param>
+	public static VariantDetection Detect(GameDefinition game, IModManager manager, string? dlcListPath = null,
+		string? installPath = null) =>
+		Detect(game, manager, GameCatalog.VariantsOf(game).ToList(), dlcListPath, installPath);
 
 	internal static VariantDetection Detect(GameDefinition game, IModManager manager,
-		IReadOnlyList<VariantDefinition> variants, string? dlcListPath)
+		IReadOnlyList<VariantDefinition> variants, string? dlcListPath, string? installPath = null)
 	{
-		var gamePath = manager.GamePath ?? InstallFinder.FindPath(game);
+		var gamePath = manager.GamePath ?? installPath ?? InstallFinder.FindPath(game);
 		var baseProfile = new GameProfile(game);
 
 		if (manager.GameName is { } managerGame &&

@@ -21,7 +21,9 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using CollectiveModdingToolkit.Managers;
 using CollectiveModdingToolkit.Models;
+using CollectiveModdingToolkit.Models.Games;
 using CollectiveModdingToolkit.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -55,7 +57,8 @@ public sealed class JunkToggle(string pattern)
 	}
 }
 
-public sealed partial class SettingsViewModel(IShellService shell, UpdateViewModel update) : ViewModelBase
+/// <summary>A game or variant to choose in the settings.</summary>
+public sealed partial class SettingsViewModel : ViewModelBase
 {
 	public const int ScannerSection = 1;
 
@@ -72,14 +75,49 @@ public sealed partial class SettingsViewModel(IShellService shell, UpdateViewMod
 		ProblemType.UnknownGameVersion, ProblemType.FileNotFound, ProblemType.Configuration,
 	};
 
+	private readonly IShellService _shell;
+	private bool _syncing;
+
+	public SettingsViewModel(IShellService shell, UpdateViewModel update, GameSession session)
+	{
+		_shell = shell;
+		Update = update;
+		Session = session;
+		session.PropertyChanged += (_, _) => SyncGame();
+		SyncGame();
+	}
+
 	/// <summary>Design-time only.</summary>
-	public SettingsViewModel() : this(new ShellService(), new UpdateViewModel())
+	public SettingsViewModel() : this(new ShellService(), new UpdateViewModel(), new GameSession())
 	{
 	}
 
 	public static AppSettings Settings => AppSettings.Current;
 
-	public UpdateViewModel Update { get; } = update;
+	public UpdateViewModel Update { get; }
+
+	public GameSession Session { get; }
+
+	public IReadOnlyList<GameCatalog.Choice> GameChoices => GameCatalog.Choices;
+
+	[ObservableProperty] public partial GameCatalog.Choice? SelectedGame { get; set; }
+
+	[ObservableProperty] public partial IReadOnlyList<InstallChoice> InstallChoices { get; private set; } = [];
+
+	[ObservableProperty] public partial InstallChoice? SelectedInstall { get; set; }
+
+	/// <summary>What was loaded and why, such as "Fallout 4 London (DLCList.txt)".</summary>
+	[ObservableProperty]
+	public partial string DetectedGame { get; private set; } = string.Empty;
+
+	/// <summary>
+	///     Whether the game and install can be changed: not while loading, and not for Mod Organizer, which names its
+	///     own.
+	/// </summary>
+	[ObservableProperty]
+	public partial bool CanChooseGame { get; private set; }
+
+	[ObservableProperty] public partial bool CanChooseInstall { get; private set; }
 
 	/// <summary>Index of the selected sub-tab. 0 is General, 1 is Scanner.</summary>
 	[ObservableProperty]
@@ -126,12 +164,63 @@ public sealed partial class SettingsViewModel(IShellService shell, UpdateViewMod
 	internal IEnumerable<ProblemToggle> AllProblemToggles =>
 		TextureProblems.Concat(FileProblems).Concat(MaterialProblems).Concat(ModuleProblems).Concat(ArchiveProblems);
 
+	partial void OnSelectedGameChanged(GameCatalog.Choice? value)
+	{
+		// A different game has different installs, so go back to the first one found.
+		if (!_syncing && value != null) _ = Session.SwitchGameAsync(value.Name);
+	}
+
+	partial void OnSelectedInstallChanged(InstallChoice? value)
+	{
+		if (!_syncing && value != null) _ = Session.SwitchGameAsync(Session.GameName, value.Path);
+	}
+
+	/// <summary>
+	///     Shows the session's game and installs. Runs on every session change, so loads and failed switches both land
+	///     here.
+	/// </summary>
+	private void SyncGame()
+	{
+		_syncing = true;
+		try
+		{
+			SelectedGame =
+				GameChoices.FirstOrDefault(c => c.Name.Equals(Session.GameName, StringComparison.OrdinalIgnoreCase));
+			InstallChoice automatic = new(null, "Automatic");
+			InstallChoices =
+			[
+				automatic,
+				.. Session.Installs.Select(i => new InstallChoice(i.Path, $"{i.Path} ({i.Store})")),
+			];
+			SelectedInstall = InstallChoices.FirstOrDefault(c => c.Path != null &&
+			                                                     c.Path.Equals(Session.InstallPath,
+				                                                     StringComparison.OrdinalIgnoreCase)) ??
+			                  automatic;
+
+			var detection = Session.Game?.Detection;
+			DetectedGame = detection == null
+				? "Loading..."
+				: detection.Detail == null
+					? detection.Profile.Name
+					: $"{detection.Profile.Name} ({detection.Detail})";
+			CanChooseGame = Session.CanRefresh && Session.ModManager is not ModOrganizer;
+			CanChooseInstall = CanChooseGame && Session.Installs.Count > 1;
+		}
+		finally
+		{
+			_syncing = false;
+		}
+	}
+
 	private static List<ProblemToggle> Toggles(params ProblemType[] types) =>
 		[.. types.Select(static t => new ProblemToggle(t))];
 
 	[RelayCommand]
-	private void ShowLogFile() => shell.Reveal(AppPaths.LogFile);
+	private void ShowLogFile() => _shell.Reveal(AppPaths.LogFile);
 
 	[RelayCommand]
-	private void ShowSettingsFile() => shell.Reveal(AppPaths.SettingsFile);
+	private void ShowSettingsFile() => _shell.Reveal(AppPaths.SettingsFile);
+
+	/// <summary>An install to choose. A null path means whichever is found first.</summary>
+	public sealed record InstallChoice(string? Path, string Label);
 }

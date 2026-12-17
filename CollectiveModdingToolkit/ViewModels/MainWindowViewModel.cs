@@ -20,6 +20,7 @@
 
 using System.Threading.Tasks;
 using Avalonia.Controls;
+using CollectiveModdingToolkit.Models.Games;
 using CollectiveModdingToolkit.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -29,6 +30,10 @@ namespace CollectiveModdingToolkit.ViewModels;
 /// <summary>Composes the window: owns the shared session and one view model per tab.</summary>
 public sealed partial class MainWindowViewModel : ViewModelBase
 {
+	private const int ScriptExtenderTabIndex = 2;
+	private const int ArchivesTabIndex = 3;
+	private const int DowngraderTabIndex = 5;
+
 	/// <summary>Index of the Materials tab in the window's tab strip.</summary>
 	private const int MaterialsTabIndex = 4;
 
@@ -54,11 +59,21 @@ public sealed partial class MainWindowViewModel : ViewModelBase
 		Scanner = new TabScannerViewModel(Session, shell, clipboard, dialogs, EditMaterial);
 		Downgrader = new DowngraderViewModel(Session, shell, dialogs);
 		Tools = new ToolsViewModel(shell, clipboard);
-		Settings = new SettingsViewModel(shell, Update);
+		Settings = new SettingsViewModel(shell, Update, Session);
+		Session.PropertyChanged += (_, e) =>
+		{
+			if (e.PropertyName == nameof(GameSession.Game)) OnGameChanged();
+		};
 		About = new AboutViewModel(shell, clipboard);
 	}
 
 	public GameSession Session { get; }
+
+	// Tabs for things the loaded game doesn't have are hidden. Until a game loads, everything shows.
+	public bool ShowScriptExtenderTab => Supports(GameFeature.ScriptExtender);
+	public bool ShowArchivesTab => Supports(GameFeature.Ba2);
+	public bool ShowMaterialsTab => Supports(GameFeature.Materials);
+	public bool ShowDowngraderTab => Supports(GameFeature.Downgrader);
 
 	/// <summary>The selected tab, so other tabs can send the user somewhere.</summary>
 	[ObservableProperty]
@@ -86,6 +101,27 @@ public sealed partial class MainWindowViewModel : ViewModelBase
 	public static ErrorReporter Errors => ErrorReporter.Current;
 
 	public static string WindowTitle => AppInfo.WindowTitle;
+
+	private bool Supports(string feature) => Session.Game?.Profile.Has(feature) ?? true;
+
+	private void OnGameChanged()
+	{
+		OnPropertyChanged(nameof(ShowScriptExtenderTab));
+		OnPropertyChanged(nameof(ShowArchivesTab));
+		OnPropertyChanged(nameof(ShowMaterialsTab));
+		OnPropertyChanged(nameof(ShowDowngraderTab));
+
+		// Don't leave a tab that just vanished selected.
+		var hidden = SelectedTab switch
+		{
+			ScriptExtenderTabIndex => !ShowScriptExtenderTab,
+			ArchivesTabIndex => !ShowArchivesTab,
+			MaterialsTabIndex => !ShowMaterialsTab,
+			DowngraderTabIndex => !ShowDowngraderTab,
+			_ => false,
+		};
+		if (hidden) SelectedTab = 0;
+	}
 
 	[RelayCommand]
 	private Task CopyErrorAsync() => _clipboard.SetTextAsync(Errors.Message);

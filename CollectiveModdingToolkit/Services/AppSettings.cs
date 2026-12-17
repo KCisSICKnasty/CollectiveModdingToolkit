@@ -54,6 +54,16 @@ public sealed partial class AppSettings : ObservableObject
 
 	[ObservableProperty] public partial LogLevel LogLevel { get; set; } = LogLevel.Info;
 
+	/// <summary>
+	///     The game to mod, by name. See <see cref="GameVariant" /> for its variant. Saved as "game".
+	/// </summary>
+	[ObservableProperty]
+	public partial string Game { get; set; } = "Fallout 4";
+
+	/// <summary>The install folder the user picked, or null to use the first one found. Saved as "gameInstallPath".</summary>
+	[ObservableProperty]
+	public partial string? GameInstallPath { get; set; }
+
 	/// <summary>Check Nexus Mods for a newer version when the app starts.</summary>
 	[ObservableProperty]
 	public partial bool CheckForUpdates { get; set; } = true;
@@ -135,6 +145,12 @@ public sealed partial class AppSettings : ObservableObject
 					var root = document.RootElement;
 					if (TryReadEnum(root, "logLevel", out LogLevel level))
 						settings.LogLevel = level;
+
+					if (TryReadString(root, "game", out var game))
+						settings.Game = game;
+
+					if (TryReadString(root, "gameInstallPath", out var installPath))
+						settings.GameInstallPath = installPath;
 
 					if (TryReadBool(root, "checkForUpdates", out var checkUpdates))
 						settings.CheckForUpdates = checkUpdates;
@@ -249,6 +265,12 @@ public sealed partial class AppSettings : ObservableObject
 			{
 				writer.WriteStartObject();
 				writer.WriteString("logLevel", LogLevel.ToString());
+				writer.WriteString("game", Game);
+				if (GameInstallPath is { } installPath)
+					writer.WriteString("gameInstallPath", installPath);
+				else
+					writer.WriteNull("gameInstallPath");
+
 				writer.WriteBoolean("checkForUpdates", CheckForUpdates);
 				if (LastUpdateCheck is { } lastCheck)
 					writer.WriteString("lastUpdateCheck", lastCheck.ToString("O"));

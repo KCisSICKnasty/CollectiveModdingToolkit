@@ -67,19 +67,19 @@ along with this program; if not, see <https://www.gnu.org/licenses/>.
 			<TabItem Header="Scanner">
 				<v:TabScanner Classes="TabPage" DataContext="{Binding Scanner}" />
 			</TabItem>
-			<TabItem Header="F4SE">
+			<TabItem Header="F4SE" IsVisible="{Binding ShowScriptExtenderTab}">
 				<v:TabF4SE Classes="TabPage" DataContext="{Binding F4SE}" />
 			</TabItem>
-			<TabItem Header="Archives">
+			<TabItem Header="Archives" IsVisible="{Binding ShowArchivesTab}">
 				<v:TabArchives Classes="TabPage" DataContext="{Binding Archives}" />
 			</TabItem>
-			<TabItem Header="Materials">
+			<TabItem Header="Materials" IsVisible="{Binding ShowMaterialsTab}">
 				<v:TabMaterials Classes="TabPage" DataContext="{Binding Materials}" />
 			</TabItem>
 			<!-- <TabItem Header="Modules">
 				<v:TabModules Classes="TabPage" />
 			</TabItem> -->
-			<TabItem Header="Downgrader">
+			<TabItem Header="Downgrader" IsVisible="{Binding ShowDowngraderTab}">
 				<v:TabDowngrader Classes="TabPage" DataContext="{Binding Downgrader}" />
 			</TabItem>
 			<TabItem Header="Tools">
