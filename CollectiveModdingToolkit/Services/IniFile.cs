@@ -53,6 +53,9 @@ public sealed class IniFile : ISettingsFile
 	/// </summary>
 	public IReadOnlyList<IniFile> Layers { get; }
 
+	/// <summary>The names of the sections in the file.</summary>
+	public IEnumerable<string> Sections => _sections.Keys;
+
 	public IReadOnlyList<SettingsIssue> Issues => _issues;
 
 	/// <summary>The file this was read from. For layered files, the first one.</summary>
@@ -95,6 +98,15 @@ public sealed class IniFile : ISettingsFile
 	public IniFile? GetLayer(string fileName) =>
 		Layers.FirstOrDefault(l =>
 			System.IO.Path.GetFileName(l.Path).Equals(fileName, StringComparison.OrdinalIgnoreCase));
+
+	/// <summary>Parses INI text that didn't come from a file. <paramref name="path" /> only labels it.</summary>
+	public static IniFile FromText(string path, string text)
+	{
+		var issues = new List<SettingsIssue>();
+		var file = new IniFile(path, issues);
+		file.Parse([.. text.Split('\n').Select(l => l.TrimEnd('\r'))], issues);
+		return file;
+	}
 
 	/// <summary>Reads a single file. Invalid lines are skipped and reported in <see cref="Issues" />.</summary>
 	/// <exception cref="IOException" />

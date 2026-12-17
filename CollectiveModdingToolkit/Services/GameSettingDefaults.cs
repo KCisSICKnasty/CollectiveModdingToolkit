@@ -19,28 +19,77 @@
  */
 
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.IO;
 using System.Text.Json;
-using Avalonia.Platform;
+using CollectiveModdingToolkit.Models.Games;
 
 namespace CollectiveModdingToolkit.Services;
 
 /// <summary>
-///     The game's default value for each INI setting, from Bethini Pie's settings.json.
-///     Used as a fallback when no INI file sets a value.
+///     The game's default value for each INI setting, from Bethini Pie's settings.json, with a variant's own INI
+///     defaults (<c>Assets/Games/defaults</c>) layered on top. Used as a fallback when no INI file sets a value.
 /// </summary>
 internal static class GameSettingDefaults
 {
-	private const string Uri = "avares://CollectiveModdingToolkit/Assets/External/Bethini-Pie-Fallout-4-Plugin/settings.json";
+	private const string Uri =
+		"avares://CollectiveModdingToolkit/Assets/External/Bethini-Pie-Fallout-4-Plugin/settings.json";
 
 	/// <summary>The INI file a setting belongs in when Bethini Pie doesn't name one.</summary>
 	public const string DefaultIni = "Fallout4.ini";
 
+	private const string VariantFolder = "avares://CollectiveModdingToolkit/Assets/Games/defaults/";
+
 	private static readonly Lazy<Dictionary<(string Section, string Key), Entry>> Defaults = new(Load);
 
-	/// <returns>What Bethini Pie knows about the setting, or null if it's unknown.</returns>
-	public static Entry? Get(string section, string key) =>
-		Defaults.Value.TryGetValue((section, key), out var value) ? value : null;
+	private static readonly ConcurrentDictionary<string, Dictionary<(string Section, string Key), Entry>>
+		VariantDefaults =
+			new(StringComparer.OrdinalIgnoreCase);
+
+	/// <returns>
+	///     What the profile's variant says, else what Bethini Pie knows, about the setting. Null if it's unknown.
+	/// </returns>
+	public static Entry? Get(GameProfile profile, string section, string key)
+	{
+		if (profile.Variant is { IniDefaults.Count: > 0 } variant &&
+		    GetVariantDefaults(variant).TryGetValue((section, key), out var overridden))
+			return overridden;
+
+		return Defaults.Value.GetValueOrDefault((section, key));
+	}
+
+	// A variant's value replaces the default but keeps what Bethini knows about the setting's file and recommendation.
+	private static Dictionary<(string Section, string Key), Entry> GetVariantDefaults(VariantDefinition variant) =>
+		VariantDefaults.GetOrAdd(variant.Id, _ =>
+		{
+			var result = new Dictionary<(string, string), Entry>(new SettingComparer());
+			foreach (var fileName in variant.IniDefaults ?? [])
+			{
+				IniFile ini;
+				try
+				{
+					using var stream = AssetFiles.Open(new Uri($"{VariantFolder}{variant.Id}/{fileName}"));
+					using var reader = new StreamReader(stream);
+					ini = IniFile.FromText(fileName, reader.ReadToEnd());
+				}
+				catch (Exception ex) when (ex is IOException or FileNotFoundException)
+				{
+					continue;
+				}
+
+				foreach (var section in ini.Sections)
+				foreach (var key in ini.Keys(section))
+				{
+					if (ini.Get(section, key) is not { } text) continue;
+
+					var known = Defaults.Value.GetValueOrDefault((section, key));
+					result[(section, key)] = new Entry(text, known?.Ini ?? fileName, known?.Recommended);
+				}
+			}
+
+			return result;
+		});
 
 	private static string? ValueText(JsonElement element) =>
 		element.ValueKind switch
@@ -55,7 +104,7 @@ internal static class GameSettingDefaults
 		var result = new Dictionary<(string, string), Entry>(new SettingComparer());
 		try
 		{
-			using var stream = AssetLoader.Open(new Uri(Uri));
+			using var stream = AssetFiles.Open(new Uri(Uri));
 			using var doc = JsonDocument.Parse(stream);
 			if (!doc.RootElement.TryGetProperty("iniValues", out var values)) return result;
 
@@ -79,7 +128,7 @@ internal static class GameSettingDefaults
 				if (text != null) result.TryAdd((s, n), new Entry(text, ini, recommended));
 			}
 		}
-		catch (Exception ex) when (ex is JsonException or InvalidOperationException or System.IO.IOException)
+		catch (Exception ex) when (ex is JsonException or InvalidOperationException or IOException)
 		{
 			// Fallbacks are best-effort; settings that no INI sets just stay unresolved.
 		}

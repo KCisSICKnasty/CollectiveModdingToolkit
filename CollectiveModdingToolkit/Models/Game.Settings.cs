@@ -120,7 +120,7 @@ public partial class Game
 	/// </returns>
 	public ResolvedSetting? ResolveSetting(string section, string key)
 	{
-		var known = GameSettingDefaults.Get(section, key);
+		var known = GameSettingDefaults.Get(Profile, section, key);
 
 		foreach (var ini in SettingsLayers.Reverse())
 			if (ini.Get(section, key) is { } value)
