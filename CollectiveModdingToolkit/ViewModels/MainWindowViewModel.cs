@@ -100,12 +100,14 @@ public sealed partial class MainWindowViewModel : ViewModelBase
 
 	public static ErrorReporter Errors => ErrorReporter.Current;
 
-	public static string WindowTitle => AppInfo.WindowTitle;
+	public string WindowTitle =>
+		Session.Game is { } game ? $"{AppInfo.WindowTitle} ({game.Profile.Name})" : AppInfo.WindowTitle;
 
 	private bool Supports(string feature) => Session.Game?.Profile.Has(feature) ?? true;
 
 	private void OnGameChanged()
 	{
+		OnPropertyChanged(nameof(WindowTitle));
 		OnPropertyChanged(nameof(ShowScriptExtenderTab));
 		OnPropertyChanged(nameof(ShowArchivesTab));
 		OnPropertyChanged(nameof(ShowMaterialsTab));
