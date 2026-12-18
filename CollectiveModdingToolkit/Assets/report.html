@@ -364,7 +364,7 @@
 			`<dt>Summary:</dt><dd>${p.summary}</dd>` +
 			`<dt>Solution:</dt><dd>${p.solution ?? '<i>No solution suggestion.</i>'}` +
 			(p.url ? `\n<a href="${esc(p.url)}" target="_blank" rel="noopener noreferrer">${esc(p.url)}</a>` : '') + '</dd></dl>';
-		$('side').innerHTML = `<button id="copy" type="button">Copy Details</button>${p.items ? '<button id="itemList" type="button">${esc(p.itemsLabel)}</button>' : ''}`;
+		$('side').innerHTML = `<button id="copy" type="button">Copy Details</button>${p.items ? `<button id="itemList" type="button">${esc(p.itemsLabel)}</button>` : ''}`;
 		$('copy').onclick = async e => {
 			const b = e.target;
 			try {
