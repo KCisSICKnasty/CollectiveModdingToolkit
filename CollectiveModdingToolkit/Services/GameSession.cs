@@ -51,7 +51,15 @@ public sealed partial class GameSession : ObservableObject
 	/// </summary>
 	[ObservableProperty]
 	public partial string GameName { get; private set; } =
-		GameCatalog.IsKnown(AppSettings.Current.Game) ? AppSettings.Current.Game : GameCatalog.Default.Name;
+		GameCatalog.Normalize(AppSettings.Current.Game, AppSettings.Current.GameVariant).Game;
+
+	/// <summary>
+	///     The variant the user chose: null to detect it, <see cref="GameCatalog.NoVariant" /> to use the game itself,
+	///     or a variant's name.
+	/// </summary>
+	[ObservableProperty]
+	public partial string? GameVariant { get; private set; } =
+		GameCatalog.Normalize(AppSettings.Current.Game, AppSettings.Current.GameVariant).Variant;
 
 	/// <summary>The install folder the user chose, or null to use the first one found.</summary>
 	[ObservableProperty]
@@ -70,7 +78,7 @@ public sealed partial class GameSession : ObservableObject
 			var (modManager, game, installs) = await Task.Run(() =>
 			{
 				Log.Debug("Session: detecting mod manager");
-				return CreateGame(GameName, InstallPath);
+				return CreateGame(GameName, GameVariant, InstallPath);
 			});
 			ModManager = modManager;
 			Installs = installs;
@@ -95,24 +103,37 @@ public sealed partial class GameSession : ObservableObject
 	///     detected from the mod manager and the install.
 	/// </summary>
 	private static (IModManager Manager, Game Game, IReadOnlyList<GameInstall> Installs) CreateGame(string name,
-		string? installPath)
+		string? variant, string? installPath)
 	{
-		var (definition, selected) = GameCatalog.Resolve(name);
+		var definition = GameCatalog.Resolve(name).Game;
+		var selected = GameCatalog.VariantsOf(definition)
+			.FirstOrDefault(v => v.Name.Equals(variant, StringComparison.OrdinalIgnoreCase));
+		var forceBase = variant != null && selected == null &&
+		                variant.Equals(GameCatalog.NoVariant, StringComparison.OrdinalIgnoreCase);
 
 		// The manager is set up for the game itself; every variant shares its install and user-data folders.
-		var installs = InstallFinder.Find(definition);
+		List<GameInstall> installs = [.. InstallFinder.Find(definition)];
 		if (installPath != null && !installs.Any(i => i.Path.Equals(installPath, StringComparison.OrdinalIgnoreCase)))
 		{
-			Log.Warning($"Session: the chosen install {installPath} wasn't found, so it's being ignored");
-			installPath = null;
+			if (InstallFinder.IsInstall(definition, installPath))
+			{
+				installs.Add(new GameInstall(definition, installPath, GameStore.Custom));
+			}
+			else
+			{
+				Log.Warning(
+					$"Session: the chosen install {installPath} isn't a {definition.Name} install, so it's being ignored");
+				installPath = null;
+			}
 		}
 
 		var manager = ModManagerDetector.Detect(new GameProfile(definition), installPath);
 		Log.Debug($"Session: using {manager.AppName}");
 
-		var detection = selected == null
+		var detection = selected == null && !forceBase
 			? VariantDetector.Detect(definition, manager, installPath: installPath)
-			: new VariantDetection(new GameProfile(definition, selected),
+			: new VariantDetection(
+				selected == null ? new GameProfile(definition) : new GameProfile(definition, selected),
 				manager.GamePath ?? installPath ?? installs.FirstOrDefault()?.Path, VariantSource.Selected);
 		Log.Info(
 			$"Session: {detection.Profile.Name} ({detection.Source}{(detection.Detail == null ? "" : $": {detection.Detail}")})");
@@ -144,20 +165,21 @@ public sealed partial class GameSession : ObservableObject
 	}
 
 	/// <summary>Reloads the current game (and mod manager state) off the UI thread, then swaps it in.</summary>
-	public Task RefreshAsync() => ReloadAsync(GameName, InstallPath);
+	public Task RefreshAsync() => ReloadAsync(GameName, GameVariant, InstallPath);
 
 	/// <summary>
 	///     Switches to another game, variant or install and loads it, remembering the choice once it loads.
 	///     Does nothing while a load is already running.
 	/// </summary>
+	/// <param name="variant">Null to detect the variant, <see cref="GameCatalog.NoVariant" />, or a variant's name.</param>
 	/// <param name="installPath">The install to use, or null for the first one found.</param>
-	public Task SwitchGameAsync(string gameName, string? installPath = null)
+	public Task SwitchGameAsync(string gameName, string? variant = null, string? installPath = null)
 	{
 		ArgumentException.ThrowIfNullOrWhiteSpace(gameName);
-		return ReloadAsync(gameName, installPath);
+		return ReloadAsync(gameName, variant, installPath);
 	}
 
-	private async Task ReloadAsync(string gameName, string? installPath)
+	private async Task ReloadAsync(string gameName, string? variant, string? installPath)
 	{
 		if (!CanRefresh) return;
 
@@ -166,10 +188,12 @@ public sealed partial class GameSession : ObservableObject
 		try
 		{
 			// A fresh manager per load. The previous one may still be in use by a running scan or the old Game.
-			var (modManager, game, installs) = await Task.Run(() =>  CreateGame(gameName, installPath));
+			var (modManager, game, installs) = await Task.Run(() => CreateGame(gameName, variant, installPath));
 			GameName = gameName;
+			GameVariant = variant;
 			InstallPath = installPath;
 			AppSettings.Current.Game = gameName;
+			AppSettings.Current.GameVariant = variant;
 			AppSettings.Current.GameInstallPath = installPath;
 			ModManager = modManager;
 			Installs = installs;

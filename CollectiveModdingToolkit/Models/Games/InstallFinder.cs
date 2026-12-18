@@ -22,6 +22,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Security;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -40,6 +41,9 @@ public enum GameStore
 
 	/// <summary>The Bethesda Softworks registry key, written by Steam and the old Bethesda launcher.</summary>
 	Bethesda,
+
+	/// <summary>A folder the user chose.</summary>
+	Custom,
 }
 
 /// <summary>A game folder that was found, and which store says it's there.</summary>
@@ -53,6 +57,10 @@ public sealed record GameInstall(GameDefinition Definition, string Path, GameSto
 public static partial class InstallFinder
 {
 	/// <summary>The first install <see cref="Find" /> returns, or null if there is none.</summary>
+	/// <summary>Whether a folder holds the game, judged by its exe.</summary>
+	public static bool IsInstall(GameDefinition game, string path) =>
+		File.Exists(Path.Combine(path, game.MainExe));
+
 	public static string? FindPath(GameDefinition game) => Find(game).FirstOrDefault()?.Path;
 
 	/// <returns>Distinct installs, in the order Steam, GOG, Epic, Xbox, Bethesda registry.</returns>
@@ -75,7 +83,7 @@ public static partial class InstallFinder
 			foreach (var path in paths)
 			{
 				var normalized = Normalize(path);
-				if (normalized != null && File.Exists(System.IO.Path.Combine(normalized, game.MainExe)) &&
+				if (normalized != null && File.Exists(Path.Combine(normalized, game.MainExe)) &&
 				    seen.Add(normalized))
 					found.Add(new GameInstall(game, normalized, store));
 			}
@@ -88,7 +96,7 @@ public static partial class InstallFinder
 
 		try
 		{
-			return System.IO.Path.GetFullPath(path.Trim()).TrimEnd('\\', '/');
+			return Path.GetFullPath(path.Trim()).TrimEnd('\\', '/');
 		}
 		catch (Exception e) when (e is ArgumentException or NotSupportedException or PathTooLongException)
 		{
@@ -104,7 +112,7 @@ public static partial class InstallFinder
 			using var key = baseKey.OpenSubKey(subKey);
 			return key?.GetValue(name)?.ToString();
 		}
-		catch (Exception e) when (e is System.Security.SecurityException or UnauthorizedAccessException or IOException)
+		catch (Exception e) when (e is SecurityException or UnauthorizedAccessException or IOException)
 		{
 			return null;
 		}
@@ -125,7 +133,7 @@ public static partial class InstallFinder
 		if (steamRoot == null) yield break;
 
 		List<string> libraries = [steamRoot];
-		var librariesFile = System.IO.Path.Combine(steamRoot, "steamapps", "libraryfolders.vdf");
+		var librariesFile = Path.Combine(steamRoot, "steamapps", "libraryfolders.vdf");
 		if (TryReadText(librariesFile, out var text))
 			libraries.AddRange(VdfPairRegex().Matches(text)
 				.Where(m => m.Groups["key"].Value == "path")
@@ -133,13 +141,13 @@ public static partial class InstallFinder
 
 		foreach (var library in libraries)
 		{
-			var manifest = System.IO.Path.Combine(library, "steamapps", $"appmanifest_{appId}.acf");
+			var manifest = Path.Combine(library, "steamapps", $"appmanifest_{appId}.acf");
 			if (!TryReadText(manifest, out var manifestText)) continue;
 
 			var installDir = VdfPairRegex().Matches(manifestText)
 				.FirstOrDefault(m => m.Groups["key"].Value == "installdir")?.Groups["value"].Value;
 			if (!string.IsNullOrEmpty(installDir))
-				yield return System.IO.Path.Combine(library, "steamapps", "common", installDir);
+				yield return Path.Combine(library, "steamapps", "common", installDir);
 		}
 	}
 
@@ -157,7 +165,7 @@ public static partial class InstallFinder
 
 	private static IEnumerable<string> FindEpic(GameDefinition game)
 	{
-		var manifests = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
+		var manifests = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
 			"Epic", "EpicGamesLauncher", "Data", "Manifests");
 		if (!Directory.Exists(manifests)) yield break;
 
@@ -170,7 +178,7 @@ public static partial class InstallFinder
 				using var doc = JsonDocument.Parse(File.ReadAllText(file));
 				var root = doc.RootElement;
 				if (root.TryGetProperty("LaunchExecutable", out var exe) &&
-				    string.Equals(System.IO.Path.GetFileName(exe.GetString()), game.MainExe,
+				    string.Equals(Path.GetFileName(exe.GetString()), game.MainExe,
 					    StringComparison.OrdinalIgnoreCase) &&
 				    root.TryGetProperty("InstallLocation", out var folder))
 					location = folder.GetString();
@@ -190,7 +198,7 @@ public static partial class InstallFinder
 	{
 		foreach (var drive in DriveInfo.GetDrives().Where(d => d.DriveType == DriveType.Fixed && d.IsReady))
 		{
-			var root = System.IO.Path.Combine(drive.RootDirectory.FullName, GetXboxFolderName(drive.RootDirectory.FullName));
+			var root = Path.Combine(drive.RootDirectory.FullName, GetXboxFolderName(drive.RootDirectory.FullName));
 			if (!Directory.Exists(root)) continue;
 
 			// Each game is <root>\<Title>\Content.
@@ -204,7 +212,7 @@ public static partial class InstallFinder
 				continue;
 			}
 
-			foreach (var title in titles) yield return System.IO.Path.Combine(title, "Content");
+			foreach (var title in titles) yield return Path.Combine(title, "Content");
 		}
 	}
 
@@ -214,7 +222,7 @@ public static partial class InstallFinder
 		const string fallback = "XboxGames";
 		try
 		{
-			var bytes = File.ReadAllBytes(System.IO.Path.Combine(driveRoot, ".GamingRoot"));
+			var bytes = File.ReadAllBytes(Path.Combine(driveRoot, ".GamingRoot"));
 			if (bytes.Length > 8 && Encoding.ASCII.GetString(bytes, 0, 4) == "RGBX")
 			{
 				var name = Encoding.Unicode.GetString(bytes, 8, bytes.Length - 8).Trim('\0', '\\', ' ');
@@ -235,7 +243,8 @@ public static partial class InstallFinder
 	{
 		if (game.Stores?.BethesdaRegistryKey is not { } key) yield break;
 
-		if (ReadRegistry(RegistryHive.LocalMachine, $@"SOFTWARE\WOW6432Node\Bethesda Softworks\{key}", "Installed Path") is
+		if (ReadRegistry(RegistryHive.LocalMachine, $@"SOFTWARE\WOW6432Node\Bethesda Softworks\{key}",
+			    "Installed Path") is
 		    { } path)
 			yield return path;
 	}

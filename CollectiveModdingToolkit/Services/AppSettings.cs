@@ -27,6 +27,7 @@ using System.Linq;
 using System.Text;
 using System.Text.Json;
 using CollectiveModdingToolkit.Models;
+using CollectiveModdingToolkit.Models.Games;
 using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace CollectiveModdingToolkit.Services;
@@ -59,6 +60,13 @@ public sealed partial class AppSettings : ObservableObject
 	/// </summary>
 	[ObservableProperty]
 	public partial string Game { get; set; } = "Fallout 4";
+
+	/// <summary>
+	///     The variant of <see cref="Game" /> to force: null detects it, <see cref="GameCatalog.NoVariant" /> forces
+	///     the game itself, and a variant's name forces that variant. Saved as "gameVariant".
+	/// </summary>
+	[ObservableProperty]
+	public partial string? GameVariant { get; set; }
 
 	/// <summary>The install folder the user picked, or null to use the first one found. Saved as "gameInstallPath".</summary>
 	[ObservableProperty]
@@ -148,6 +156,9 @@ public sealed partial class AppSettings : ObservableObject
 
 					if (TryReadString(root, "game", out var game))
 						settings.Game = game;
+
+					if (TryReadString(root, "gameVariant", out var gameVariant))
+						settings.GameVariant = gameVariant;
 
 					if (TryReadString(root, "gameInstallPath", out var installPath))
 						settings.GameInstallPath = installPath;
@@ -266,6 +277,11 @@ public sealed partial class AppSettings : ObservableObject
 				writer.WriteStartObject();
 				writer.WriteString("logLevel", LogLevel.ToString());
 				writer.WriteString("game", Game);
+				if (GameVariant is { } gameVariant)
+					writer.WriteString("gameVariant", gameVariant);
+				else
+					writer.WriteNull("gameVariant");
+
 				if (GameInstallPath is { } installPath)
 					writer.WriteString("gameInstallPath", installPath);
 				else

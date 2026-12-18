@@ -33,6 +33,9 @@ public static class GameCatalog
 {
 	private const string Folder = "avares://CollectiveModdingToolkit/Assets/Games/";
 
+	/// <summary>The variant setting that forces the game itself, with no variant.</summary>
+	public const string NoVariant = "none";
+
 	private static readonly string[] GameFiles = ["fallout4.json"];
 	private static readonly string[] VariantFiles = ["variants/fallout4-london.json"];
 
@@ -47,15 +50,23 @@ public static class GameCatalog
 
 	public static GameDefinition Default => Games[0];
 
-	/// <summary>Every game and variant the user can pick, games first with their variants after.</summary>
-	public static IReadOnlyList<Choice> Choices =>
-	[
-		.. Games.SelectMany(g => new[]
-			{
-				new Choice(g.Name, VariantsOf(g).Any() ? $"{g.Name} (detect variant)" : g.Name),
-			}
-			.Concat(VariantsOf(g).Select(v => new Choice(v.Name, v.Name)))),
-	];
+	/// <summary>Every game the user can pick.</summary>
+	public static IReadOnlyList<Choice> Choices => [.. Games.Select(static g => new Choice(g.Name, g.Name))];
+
+	/// <summary>
+	///     Checks a saved game and variant. An unknown game falls back to the default, and a variant of another game
+	///     is dropped so it's detected.
+	/// </summary>
+	public static (string Game, string? Variant) Normalize(string? game, string? variant)
+	{
+		var definition = Games.FirstOrDefault(g => g.Name.Equals(game, StringComparison.OrdinalIgnoreCase)) ?? Default;
+		if (variant == null) return (definition.Name, null);
+		if (variant.Equals(NoVariant, StringComparison.OrdinalIgnoreCase)) return (definition.Name, NoVariant);
+
+		var matched = VariantsOf(definition)
+			.FirstOrDefault(v => v.Name.Equals(variant, StringComparison.OrdinalIgnoreCase));
+		return (definition.Name, matched?.Name);
+	}
 
 	/// <summary>The profile for a game or variant, matched by display name.</summary>
 	public static GameProfile GetProfile(string name)
