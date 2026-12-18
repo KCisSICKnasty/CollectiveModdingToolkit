@@ -44,7 +44,7 @@ public struct PROCESS_BASIC_INFORMATION
 }
 
 // ReSharper disable once ClassNeverInstantiated.Global
-public partial class NtQueryInformationProcessWrapper
+public static partial class NtQueryInformationProcessWrapper
 {
 	private const int ProcessCommandLineInformation = 60;
 	private const int StatusInfoLengthMismatch = unchecked((int)0xC0000004);

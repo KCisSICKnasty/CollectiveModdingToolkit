@@ -265,7 +265,7 @@ public static class TextureChecker
 		Func<long, int, byte[]?>? readData)
 	{
 		// TODO: Verify these work in-game
-		if (dds.IsVolume || (dds.ArraySize > 1 && !dds.IsCubemap))
+		if (dds.IsVolume || dds is { ArraySize: > 1, IsCubemap: false })
 			issues.Add(new TextureIssue(ProblemType.TextureNonStandardFormat, Warning,
 				"This is a [warning]volume or array[/warning] texture, which Fallout 4 doesn't normally use.",
 				"These work in-game, but [accent]tell the mod author[/accent] they might have saved the file in the wrong format."));

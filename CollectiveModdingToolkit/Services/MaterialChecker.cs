@@ -451,7 +451,7 @@ public static class MaterialChecker
 	///     Turns a texture path from a material into a Data-relative path with backslashes. Fallout 4's materials leave
 	///     out the leading "Textures\", and some tools add "Data\".
 	/// </summary>
-	public static string NormalizeTexturePath(string raw)
+	private static string NormalizeTexturePath(string raw)
 	{
 		var path = raw.Trim().Replace('/', '\\').TrimStart('\\');
 		if (path.StartsWith(@"data\", StringComparison.OrdinalIgnoreCase)) path = path[5..];

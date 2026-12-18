@@ -133,8 +133,6 @@ public class DLL(string name, string pathFull, FileOrigin? origin) : FileBase(na
 	public StatusLevel AELevel => AEMark.Level();
 	public StatusLevel CurrentLevel => CurrentMark.Level();
 
-	private bool WasRead => IsReadable != null;
-
 	/// <summary>
 	///     Reads the DLL's exports (and, for Next-Gen/Anniversary plugins, its version data) without loading it.
 	/// </summary>

@@ -151,7 +151,7 @@ public static class RichText
 		switch (target)
 		{
 			case TextBlock tb: inlines = tb.Inlines ??= []; break;
-			case Span span: inlines = span.Inlines ??= []; break;
+			case Span span: inlines = span.Inlines; break;
 			default: return;
 		}
 

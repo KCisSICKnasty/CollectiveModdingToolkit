@@ -202,7 +202,7 @@ public sealed partial class DowngraderViewModel : GameViewModelBase
 
 		using CancellationTokenSource cancel = new();
 		_cancel = cancel;
-		// Created here so reports are marshalled back to the UI thread.
+		// Created here so reports are marshaled back to the UI thread.
 		Progress<DowngradeMessage> log = new(m => AddMessage(m.Text, m.Kind));
 		Progress<double> progress = new(p => Progress = p);
 		var desired = DesiredEdition;
@@ -211,14 +211,14 @@ public sealed partial class DowngraderViewModel : GameViewModelBase
 		{
 			Log.Info($"Downgrader: switching to {Engine.Describe(desired)} in {game.GamePath}");
 			var engine = new Engine(game.GamePath, _source, PatchFolder);
-			result = await Task.Run(() => engine.RunAsync(desired, options, log, progress, cancel.Token));
+			result = await Task.Run(() => engine.RunAsync(desired, options, log, progress, cancel.Token), cancel.Token);
 			AddMessage(
 				$"Done: {result.Patched} patched, {result.Failed} failed, {result.Skipped} skipped.",
 				result.Failed > 0 ? MessageKind.Bad : result.Patched > 0 ? MessageKind.Good : MessageKind.Info);
 		}
 		catch (OperationCanceledException)
 		{
-			AddMessage("Cancelled. Files that were already patched stay patched.", MessageKind.Info);
+			AddMessage("Canceled. Files that were already patched stay patched.", MessageKind.Info);
 		}
 		catch (Exception e)
 		{

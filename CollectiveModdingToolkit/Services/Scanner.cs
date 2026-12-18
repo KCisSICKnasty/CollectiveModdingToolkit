@@ -437,7 +437,7 @@ public static partial class Scanner
 	/// <summary>Which of a texture's format problems the scan reports on the texture. See <see cref="TextureCoverage" />.</summary>
 	private static TextureCoverage TextureCoverageFor(ScanOptions options) =>
 		(options.TextureIssues ? TextureCoverage.Errors : TextureCoverage.None) |
-		(options.TextureIssues && options.BestPractices ? TextureCoverage.Suggestions : TextureCoverage.None);
+		(options is { TextureIssues: true, BestPractices: true } ? TextureCoverage.Suggestions : TextureCoverage.None);
 
 	/// <summary>
 	///     Like <see cref="TextureCoverageFor" /> for a texture inside an archive, which is only checked if its archive is
@@ -747,7 +747,7 @@ public static partial class Scanner
 	private static string? GetScriptHash(ScanContext c, Entry entry, Ba2Entry? inner)
 	{
 		const long maxScriptSize = 16 << 20;
-		if (inner != null && inner.UnpackedSize > maxScriptSize) return null;
+		if (inner is { UnpackedSize: > maxScriptSize }) return null;
 
 		try
 		{
@@ -1182,7 +1182,7 @@ public static partial class Scanner
 	{
 		// TODO: Determine whether overrides matter and ignore them if not.
 
-		byte[] pattern = [0x00, 0x53, 0x41, 0x44, 0x44]; // .SADD
+		byte[] pattern = [.. "\0SADD"u8];
 		List<(int Count, string Name, string? Mod)> modules = [];
 		var total = 0;
 

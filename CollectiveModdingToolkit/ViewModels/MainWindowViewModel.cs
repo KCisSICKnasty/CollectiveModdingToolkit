@@ -37,9 +37,6 @@ public sealed partial class MainWindowViewModel : ViewModelBase
 	/// <summary>Index of the Materials tab in the window's tab strip.</summary>
 	private const int MaterialsTabIndex = 4;
 
-	/// <summary>Index of the Settings tab in the window's tab strip.</summary>
-	private const int SettingsTabIndex = 7;
-
 	private readonly IClipboardService _clipboard;
 
 	/// <summary>Also used by the XAML previewer.</summary>

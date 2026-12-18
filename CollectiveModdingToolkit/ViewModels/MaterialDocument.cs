@@ -48,10 +48,10 @@ public sealed partial class MaterialDocument : ObservableObject
 		RebuildGroups();
 	}
 
-	/// <summary>Asks the user for a texture and returns its path as a material stores it. Null if cancelled.</summary>
+	/// <summary>Asks the user for a texture and returns its path as a material stores it. Null if canceled.</summary>
 	public Func<Task<string?>>? TexturePicker { get; set; }
 
-	/// <summary>Asks the user for a material and returns its path as a material stores it. Null if cancelled.</summary>
+	/// <summary>Asks the user for a material and returns its path as a material stores it. Null if canceled.</summary>
 	public Func<Task<string?>>? MaterialPicker { get; set; }
 
 	/// <summary>Where the material was read from, and where Save writes it.</summary>

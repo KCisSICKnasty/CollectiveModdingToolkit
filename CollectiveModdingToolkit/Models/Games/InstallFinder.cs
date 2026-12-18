@@ -196,7 +196,7 @@ public static partial class InstallFinder
 
 	private static IEnumerable<string> FindXbox(GameDefinition game)
 	{
-		foreach (var drive in DriveInfo.GetDrives().Where(d => d.DriveType == DriveType.Fixed && d.IsReady))
+		foreach (var drive in DriveInfo.GetDrives().Where(d => d is { DriveType: DriveType.Fixed, IsReady: true }))
 		{
 			var root = Path.Combine(drive.RootDirectory.FullName, GetXboxFolderName(drive.RootDirectory.FullName));
 			if (!Directory.Exists(root)) continue;
