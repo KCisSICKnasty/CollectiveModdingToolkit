@@ -20,7 +20,9 @@
 
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 using CollectiveModdingToolkit.Managers;
 using CollectiveModdingToolkit.Models;
 using CollectiveModdingToolkit.Models.Games;
@@ -75,12 +77,16 @@ public sealed partial class SettingsViewModel : ViewModelBase
 		ProblemType.UnknownGameVersion, ProblemType.FileNotFound, ProblemType.Configuration,
 	};
 
+	private readonly IDialogService? _dialogs;
+
 	private readonly IShellService _shell;
 	private bool _syncing;
 
-	public SettingsViewModel(IShellService shell, UpdateViewModel update, GameSession session)
+	public SettingsViewModel(IShellService shell, UpdateViewModel update, GameSession session,
+		IDialogService? dialogs = null)
 	{
 		_shell = shell;
+		_dialogs = dialogs;
 		Update = update;
 		Session = session;
 		session.PropertyChanged += (_, _) => SyncGame();
@@ -105,6 +111,20 @@ public sealed partial class SettingsViewModel : ViewModelBase
 	[ObservableProperty] public partial IReadOnlyList<InstallChoice> InstallChoices { get; private set; } = [];
 
 	[ObservableProperty] public partial InstallChoice? SelectedInstall { get; set; }
+
+	/// <summary>Detect, the game itself, and each variant of the selected game.</summary>
+	[ObservableProperty]
+	public partial IReadOnlyList<VariantChoice> VariantChoices { get; private set; } = [];
+
+	[ObservableProperty] public partial VariantChoice? SelectedVariant { get; set; }
+
+	/// <summary>Whether the selected game has any variants to choose between.</summary>
+	[ObservableProperty]
+	public partial bool HasVariants { get; private set; }
+
+	/// <summary>Why the last folder picked isn't usable, or empty.</summary>
+	[ObservableProperty]
+	public partial string InstallError { get; private set; } = string.Empty;
 
 	/// <summary>What was loaded and why, such as "Fallout 4 London (DLCList.txt)".</summary>
 	[ObservableProperty]
@@ -172,7 +192,36 @@ public sealed partial class SettingsViewModel : ViewModelBase
 
 	partial void OnSelectedInstallChanged(InstallChoice? value)
 	{
-		if (!_syncing && value != null) _ = Session.SwitchGameAsync(Session.GameName, value.Path);
+		if (_syncing || value == null) return;
+
+		InstallError = string.Empty;
+		_ = Session.SwitchGameAsync(Session.GameName, Session.GameVariant, value.Path);
+	}
+
+	partial void OnSelectedVariantChanged(VariantChoice? value)
+	{
+		if (!_syncing && value != null) _ = Session.SwitchGameAsync(Session.GameName, value.Name, Session.InstallPath);
+	}
+
+	/// <summary>Lets the user pick an install folder that wasn't found automatically.</summary>
+	[RelayCommand]
+	private async Task BrowseInstallAsync()
+	{
+		if (_dialogs == null) return;
+
+		var definition = GameCatalog.Resolve(Session.GameName).Game;
+		var path = await _dialogs.PickFolderAsync($"Choose the {definition.Name} folder", Session.InstallPath);
+		if (path == null) return;
+
+		path = Path.GetFullPath(path).TrimEnd('\\', '/');
+		if (!InstallFinder.IsInstall(definition, path))
+		{
+			InstallError = $"{path} doesn't contain {definition.MainExe}.";
+			return;
+		}
+
+		InstallError = string.Empty;
+		await Session.SwitchGameAsync(Session.GameName, Session.GameVariant, path);
 	}
 
 	/// <summary>
@@ -184,18 +233,31 @@ public sealed partial class SettingsViewModel : ViewModelBase
 		_syncing = true;
 		try
 		{
-			SelectedGame =
-				GameChoices.FirstOrDefault(c => c.Name.Equals(Session.GameName, StringComparison.OrdinalIgnoreCase));
+			SelectedGame = GameChoices.FirstOrDefault(c =>
+				c.Name.Equals(Session.GameName, StringComparison.OrdinalIgnoreCase));
+			var definition = GameCatalog.Resolve(Session.GameName).Game;
+			var variants = GameCatalog.VariantsOf(definition).ToList();
+			VariantChoice detect = new(null, "Detect automatically");
+			VariantChoices =
+			[
+				detect,
+				new VariantChoice(GameCatalog.NoVariant, definition.Name),
+				.. variants.Select(v => new VariantChoice(v.Name, v.Name)),
+			];
+			SelectedVariant = VariantChoices.FirstOrDefault(c =>
+				c.Name != null && c.Name.Equals(Session.GameVariant, StringComparison.OrdinalIgnoreCase)) ?? detect;
+			HasVariants = variants.Count > 0;
+
 			InstallChoice automatic = new(null, "Automatic");
 			InstallChoices =
 			[
 				automatic,
-				.. Session.Installs.Select(i => new InstallChoice(i.Path, $"{i.Path} ({i.Store})")),
+				.. Session.Installs.Select(i => new InstallChoice(i.Path,
+					i.Store == GameStore.Custom ? $"{i.Path} (chosen)" : $"{i.Path} ({i.Store})")),
 			];
-			SelectedInstall = InstallChoices.FirstOrDefault(c => c.Path != null &&
-			                                                     c.Path.Equals(Session.InstallPath,
-				                                                     StringComparison.OrdinalIgnoreCase)) ??
-			                  automatic;
+			SelectedInstall = InstallChoices.FirstOrDefault(c =>
+				c.Path != null &&
+				c.Path.Equals(Session.InstallPath, StringComparison.OrdinalIgnoreCase)) ?? automatic;
 
 			var detection = Session.Game?.Detection;
 			DetectedGame = detection == null
@@ -203,8 +265,8 @@ public sealed partial class SettingsViewModel : ViewModelBase
 				: detection.Detail == null
 					? detection.Profile.Name
 					: $"{detection.Profile.Name} ({detection.Detail})";
-			CanChooseGame = Session.CanRefresh && Session.ModManager is not ModOrganizer;
-			CanChooseInstall = CanChooseGame && Session.Installs.Count > 1;
+			CanChooseGame = Session is { CanRefresh: true, ModManager: not ModOrganizer };
+			CanChooseInstall = CanChooseGame;
 		}
 		finally
 		{
@@ -223,4 +285,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
 
 	/// <summary>An install to choose. A null path means whichever is found first.</summary>
 	public sealed record InstallChoice(string? Path, string Label);
+
+	/// <summary>A variant setting to choose. A null name means detect it.</summary>
+	public sealed record VariantChoice(string? Name, string Label);
 }

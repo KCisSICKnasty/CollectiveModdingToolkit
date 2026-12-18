@@ -45,9 +45,15 @@ along with this program; if not, see <https://www.gnu.org/licenses/>.
 
 		<ContentPage x:DataType="vm:SettingsViewModel" DataContext="{Binding #SettingsTabs.DataContext}"
 		             Icon="{DynamicResource SemiIconSetting}" Header="General">
-			<StackPanel Orientation="Horizontal"
+			<StackPanel Orientation="Vertical"
 			            VerticalAlignment="Top"
-			            HorizontalAlignment="Left">
+			            HorizontalAlignment="Left"
+			            Margin="5"
+			            Spacing="5">
+				<StackPanel Orientation="Horizontal"
+				            VerticalAlignment="Top"
+				            HorizontalAlignment="Left"
+				            Spacing="5">
 
 					<ctrl:GroupBox Header="Game">
 						<StackPanel Orientation="Vertical"
@@ -80,7 +86,8 @@ along with this program; if not, see <https://www.gnu.org/licenses/>.
 							<ComboBox ItemsSource="{Binding InstallChoices}"
 							          SelectedItem="{Binding SelectedInstall, Mode=TwoWay}"
 							          IsEnabled="{Binding CanChooseInstall}"
-							          HorizontalAlignment="Stretch">
+							          HorizontalAlignment="Stretch"
+							          ToolTip.Tip="Which install to use when the game is installed more than once. Mod Organizer always uses its own.">
 								<ComboBox.ItemTemplate>
 									<DataTemplate>
 										<TextBlock Text="{Binding Label}" />
@@ -100,57 +107,64 @@ along with this program; if not, see <https://www.gnu.org/licenses/>.
 						</StackPanel>
 					</ctrl:GroupBox>
 
-				<ctrl:GroupBox Header="Log Level">
-					<StackPanel Orientation="Vertical"
-					            ToolTip.Tip="How much detail is written to the log file. Debug is the most useful when reporting a problem.">
-						<RadioButton GroupName="LogLevel"
-						             Content="Debug"
-						             IsChecked="{Binding Settings.LogLevel, Mode=TwoWay, Converter={StaticResource EnumIs}, ConverterParameter=Debug}" />
-						<RadioButton GroupName="LogLevel"
-						             Content="Info"
-						             IsChecked="{Binding Settings.LogLevel, Mode=TwoWay, Converter={StaticResource EnumIs}, ConverterParameter=Info}" />
-						<RadioButton GroupName="LogLevel"
-						             Content="Warning"
-						             IsChecked="{Binding Settings.LogLevel, Mode=TwoWay, Converter={StaticResource EnumIs}, ConverterParameter=Warning}" />
-						<RadioButton GroupName="LogLevel"
-						             Content="Error"
-						             IsChecked="{Binding Settings.LogLevel, Mode=TwoWay, Converter={StaticResource EnumIs}, ConverterParameter=Error}" />
-					</StackPanel>
-				</ctrl:GroupBox>
+				</StackPanel>
+				<StackPanel Orientation="Horizontal"
+				            VerticalAlignment="Top"
+				            HorizontalAlignment="Left"
+				            Spacing="5">
 
-				<ctrl:GroupBox Header="Files">
-					<StackPanel Orientation="Vertical"
-					            Spacing="5">
-						<Button Content="Show Log File"
-						        Command="{Binding ShowLogFileCommand}" />
-						<Button Content="Show Settings File"
-						        Command="{Binding ShowSettingsFileCommand}" />
-					</StackPanel>
-				</ctrl:GroupBox>
+					<ctrl:GroupBox Header="Log Level">
+						<StackPanel Orientation="Vertical"
+						            ToolTip.Tip="How much detail is written to the log file. Debug is the most useful when reporting a problem.">
+							<RadioButton GroupName="LogLevel"
+							             Content="Debug"
+							             IsChecked="{Binding Settings.LogLevel, Mode=TwoWay, Converter={StaticResource EnumIs}, ConverterParameter=Debug}" />
+							<RadioButton GroupName="LogLevel"
+							             Content="Info"
+							             IsChecked="{Binding Settings.LogLevel, Mode=TwoWay, Converter={StaticResource EnumIs}, ConverterParameter=Info}" />
+							<RadioButton GroupName="LogLevel"
+							             Content="Warning"
+							             IsChecked="{Binding Settings.LogLevel, Mode=TwoWay, Converter={StaticResource EnumIs}, ConverterParameter=Warning}" />
+							<RadioButton GroupName="LogLevel"
+							             Content="Error"
+							             IsChecked="{Binding Settings.LogLevel, Mode=TwoWay, Converter={StaticResource EnumIs}, ConverterParameter=Error}" />
+						</StackPanel>
+					</ctrl:GroupBox>
 
-				<ctrl:GroupBox Header="Update Check">
-					<StackPanel Orientation="Vertical"
-					            Spacing="5"
-					            Width="340">
-						<CheckBox Content="Check on launch"
-						          IsChecked="{Binding Settings.CheckForUpdates, Mode=TwoWay}"
-						          ToolTip.Tip="Check Nexus Mods for a new version when the toolkit starts (at most once every 12 hours)." />
-						<Button Content="Check Now"
-						        Command="{Binding Update.CheckNowCommand}" />
-						<TextBlock Classes="Small"
-						           TextWrapping="Wrap"
-						           Text="Checking..."
-						           IsVisible="{Binding Update.IsChecking}" />
-						<TextBlock Classes="Small"
-						           TextWrapping="Wrap"
-						           Text="{Binding Update.StatusMessage}"
-						           IsVisible="{Binding Update.StatusMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-						<TextBlock Classes="Small Bad"
-						           TextWrapping="Wrap"
-						           Text="{Binding Update.ErrorMessage}"
-						           IsVisible="{Binding Update.ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-					</StackPanel>
-				</ctrl:GroupBox>
+					<ctrl:GroupBox Header="Files">
+						<StackPanel Orientation="Vertical"
+						            Spacing="5">
+							<Button Content="Show Log File"
+							        Command="{Binding ShowLogFileCommand}" />
+							<Button Content="Show Settings File"
+							        Command="{Binding ShowSettingsFileCommand}" />
+						</StackPanel>
+					</ctrl:GroupBox>
+
+					<ctrl:GroupBox Header="Update Check">
+						<StackPanel Orientation="Vertical"
+						            Spacing="5"
+						            Width="340">
+							<CheckBox Content="Check on launch"
+							          IsChecked="{Binding Settings.CheckForUpdates, Mode=TwoWay}"
+							          ToolTip.Tip="Check Nexus Mods for a new version when the toolkit starts (at most once every 12 hours)." />
+							<Button Content="Check Now"
+							        Command="{Binding Update.CheckNowCommand}" />
+							<TextBlock Classes="Small"
+							           TextWrapping="Wrap"
+							           Text="Checking..."
+							           IsVisible="{Binding Update.IsChecking}" />
+							<TextBlock Classes="Small"
+							           TextWrapping="Wrap"
+							           Text="{Binding Update.StatusMessage}"
+							           IsVisible="{Binding Update.StatusMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+							<TextBlock Classes="Small Bad"
+							           TextWrapping="Wrap"
+							           Text="{Binding Update.ErrorMessage}"
+							           IsVisible="{Binding Update.ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+						</StackPanel>
+					</ctrl:GroupBox>
+				</StackPanel>
 			</StackPanel>
 		</ContentPage>
 

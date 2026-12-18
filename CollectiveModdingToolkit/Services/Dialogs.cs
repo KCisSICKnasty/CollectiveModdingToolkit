@@ -63,6 +63,9 @@ public interface IDialogService
 
 	/// <summary>Asks where to save an HTML report. Null if canceled.</summary>
 	Task<string?> PickHtmlToSaveAsync(string suggestedName);
+
+	/// <summary>Asks for a folder. Null if canceled.</summary>
+	Task<string?> PickFolderAsync(string title, string? folder);
 }
 
 /// <summary>Finds the app's main window without anything holding a static reference to it.</summary>
@@ -187,6 +190,19 @@ public sealed class DialogService : IDialogService
 			FileTypeChoices = [new FilePickerFileType("HTML page") { Patterns = ["*.html"] }],
 		});
 		return file?.TryGetLocalPath();
+	}
+
+	public async Task<string?> PickFolderAsync(string title, string? folder)
+	{
+		if (AppWindow.Main?.StorageProvider is not { CanPickFolder: true } storage) return null;
+
+		var folders = await storage.OpenFolderPickerAsync(new FolderPickerOpenOptions
+		{
+			Title = title,
+			AllowMultiple = false,
+			SuggestedStartLocation = await Folder(storage, folder),
+		});
+		return folders.Count > 0 ? folders[0].TryGetLocalPath() : null;
 	}
 
 	private static async Task<IStorageFolder?> Folder(IStorageProvider storage, string? path) =>

@@ -59,7 +59,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
 		Scanner = new TabScannerViewModel(Session, shell, clipboard, dialogs, EditMaterial);
 		Downgrader = new DowngraderViewModel(Session, shell, dialogs);
 		Tools = new ToolsViewModel(shell, clipboard);
-		Settings = new SettingsViewModel(shell, Update, Session);
+		Settings = new SettingsViewModel(shell, Update, Session, dialogs);
 		Session.PropertyChanged += (_, e) =>
 		{
 			if (e.PropertyName == nameof(GameSession.Game)) OnGameChanged();
