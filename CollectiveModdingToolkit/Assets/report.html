@@ -244,7 +244,7 @@
 			color: var(--neutral);
 		}
 
-		#files {
+		#items {
 			position: fixed;
 			inset: 0;
 			background: rgba(0, 0, 0, .55);
@@ -253,11 +253,11 @@
 			justify-content: center;
 		}
 
-		#files.open {
+		#items.open {
 			display: flex;
 		}
 
-		#files>div {
+		#items>div {
 			background: var(--bg-raised);
 			border: 1px solid var(--stroke);
 			width: min(900px, 90vw);
@@ -266,14 +266,14 @@
 			flex-direction: column;
 		}
 
-		#files header {
+		#items header {
 			display: flex;
 			justify-content: space-between;
 			padding: 6px 10px;
 			border-bottom: 1px solid var(--stroke);
 		}
 
-		#files pre {
+		#items pre {
 			margin: 0;
 			padding: 8px 10px;
 			overflow: auto;
@@ -300,12 +300,12 @@
 		<div hidden id="side"></div>
 	</div>
 </div>
-<div id="files">
+<div id="items">
 	<div>
-		<header><b id="filesTitle"></b>
-			<button id="filesClose" type="button">Close</button>
+		<header><b id="itemsTitle"></b>
+			<button id="itemsClose" type="button">Close</button>
 		</header>
-		<pre id="filesText"></pre>
+		<pre id="itemsText"></pre>
 	</div>
 </div>
 <script>
@@ -364,7 +364,7 @@
 			`<dt>Summary:</dt><dd>${p.summary}</dd>` +
 			`<dt>Solution:</dt><dd>${p.solution ?? '<i>No solution suggestion.</i>'}` +
 			(p.url ? `\n<a href="${esc(p.url)}" target="_blank" rel="noopener noreferrer">${esc(p.url)}</a>` : '') + '</dd></dl>';
-		$('side').innerHTML = `<button id="copy" type="button">Copy Details</button>${p.files ? '<button id="fileList" type="button">File List</button>' : ''}`;
+		$('side').innerHTML = `<button id="copy" type="button">Copy Details</button>${p.items ? '<button id="itemList" type="button">${esc(p.itemsLabel)}</button>' : ''}`;
 		$('copy').onclick = async e => {
 			const b = e.target;
 			try {
@@ -380,10 +380,10 @@
 			b.textContent = 'Copied!';
 			setTimeout(() => b.textContent = 'Copy Details', 1200);
 		};
-		if (p.files) $('fileList').onclick = () => {
-			$('filesTitle').textContent = `Files (${p.files.length})`;
-			$('filesText').textContent = p.files.join('\n');
-			$('files').classList.add('open');
+		if (p.items) $('itemList').onclick = () => {
+			$('itemsTitle').textContent = `${p.itemsTitle} (${p.items.length})`;
+			$('itemsText').textContent = p.items.join('\n');
+			$('items').classList.add('open');
 		};
 	}
 
@@ -408,12 +408,12 @@
 		renderGroups();
 	}
 
-	$('filesClose').onclick = () => $('files').classList.remove('open');
-	$('files').onclick = e => {
-		if (e.target === $('files')) $('files').classList.remove('open');
+	$('itemsClose').onclick = () => $('items').classList.remove('open');
+	$('items').onclick = e => {
+		if (e.target === $('items')) $('items').classList.remove('open');
 	};
 	document.addEventListener('keydown', e => {
-		if (e.key === 'Escape') $('files').classList.remove('open');
+		if (e.key === 'Escape') $('items').classList.remove('open');
 	});
 
 	function drag(handle, apply) {

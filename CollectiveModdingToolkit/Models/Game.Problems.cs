@@ -95,11 +95,11 @@ public partial class Game
 		string? solution = null,
 		SolutionType solutionType = SolutionType.None,
 		string? url = null,
-		Collection<string>? fileList = null)
+		Collection<string>? itemList = null)
 	{
 		Log.Info($"Problem: {ProblemInfo.Describe(type)}: {summary}{(path == null ? string.Empty : $" ({path})")}");
 		Problems.Add(new ProblemInfo(type, severity, summary, path, GetBasePath(path), mod, solution, solutionType, url,
-			fileList));
+			itemList));
 	}
 
 	/// <summary>The mod's staging folder if the file is in one, otherwise the game folder.</summary>

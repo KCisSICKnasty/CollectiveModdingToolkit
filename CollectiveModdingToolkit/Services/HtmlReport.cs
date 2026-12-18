@@ -147,10 +147,12 @@ public static class HtmlReport
 				json.WriteString("solution", p.Solution is null ? null : RichText.ToHtml(p.Solution));
 				json.WriteString("url", IsWebUrl(p.Url) ? p.Url : null);
 				json.WriteString("plain", Plain(p, modName(p)));
-				if (p.FileList is { } files)
+				if (p.ItemList is { } items)
 				{
-					json.WriteStartArray("files");
-					foreach (var file in files) json.WriteStringValue(file);
+					json.WriteString("itemsLabel", p.ItemListLabel);
+					json.WriteString("itemsTitle", p.ItemListTitle);
+					json.WriteStartArray("items");
+					foreach (var item in items) json.WriteStringValue(item);
 					json.WriteEndArray();
 				}
 

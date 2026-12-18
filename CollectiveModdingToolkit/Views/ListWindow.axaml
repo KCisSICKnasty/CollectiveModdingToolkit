@@ -1,7 +1,6 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Class="CollectiveModdingToolkit.Views.ListWindow"
-        Title="Files"
         Icon="/Assets/Images/icon-cm-64.png"
         Width="500"
         Height="500"

@@ -340,13 +340,16 @@ public partial class TabScannerViewModel : ViewModelBase
 	}
 
 	[RelayCommand]
-	private void ShowFileList()
+	private void ShowItemList()
 	{
-		if (CurrentIssue is not { FileList: { } files } issue) return;
+		if (CurrentIssue is not { ItemList: { } items } issue) return;
 
-		var raceSubgraphs = issue.Type == ProblemType.RaceSubgraphs;
-		_dialogs.ShowFileList(raceSubgraphs ? "Race Animation Subgraph Records" : "Files",
-			raceSubgraphs ? Scanner.InfoRaceSubgraphs : string.Empty, files.ToList());
+		var info = issue.Type switch
+		{
+			ProblemType.RaceSubgraphs => Scanner.InfoRaceSubgraphs,
+			_ => null,
+		};
+		_dialogs.ShowListWindow(issue.ItemListTitle, items, info);
 	}
 
 	[RelayCommand]

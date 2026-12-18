@@ -364,11 +364,11 @@ along with this program; if not, see <https://www.gnu.org/licenses/>.
 						        IsVisible="{Binding CanViewTexture}"
 						        Command="{Binding ViewTextureCommand}" />
 
-						<Button Content="File List"
+						<Button Content="{Binding CurrentIssue.ItemListLabel, FallbackValue=File List}"
 						        Classes="Small"
 						        HorizontalAlignment="Stretch"
-						        IsVisible="{Binding CurrentIssue.FileList, Converter={x:Static ObjectConverters.IsNotNull}, FallbackValue=False}"
-						        Command="{Binding ShowFileListCommand}" />
+						        IsVisible="{Binding CurrentIssue.ItemList, Converter={x:Static ObjectConverters.IsNotNull}, FallbackValue=False}"
+						        Command="{Binding ShowItemListCommand}" />
 
 						<!-- ReSharper disable once Xaml.StyleClassNotFound -->
 						<Button Content="Apply Fix"

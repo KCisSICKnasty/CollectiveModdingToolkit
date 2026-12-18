@@ -137,7 +137,7 @@ public class ProblemInfo : ObservableObject
 		string? solution = null,
 		SolutionType solutionType = SolutionType.None,
 		string? url = null,
-		Collection<string>? fileList = null)
+		Collection<string>? itemList = null)
 	{
 		Type = type;
 		Problem = Describe(type);
@@ -147,21 +147,20 @@ public class ProblemInfo : ObservableObject
 		Solution = solution;
 		SolutionType = solutionType;
 		Url = url;
-		FileList = fileList;
+		ItemList = itemList;
 
-		if (!string.IsNullOrEmpty(fullPath))
-		{
-			FullPath = fullPath;
-			BasePath = basePath ?? string.Empty;
-			FileName = Path.GetFileName(fullPath.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
-			RelativePath = string.IsNullOrEmpty(basePath) ? FileName : MakeRelative(basePath, fullPath);
-			PathType = Directory.Exists(fullPath) ? PathType.Directory : PathType.File;
-		}
+		if (string.IsNullOrEmpty(fullPath)) return;
+
+		FullPath = fullPath;
+		BasePath = basePath ?? string.Empty;
+		FileName = Path.GetFileName(fullPath.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
+		RelativePath = string.IsNullOrEmpty(basePath) ? FileName : MakeRelative(basePath, fullPath);
+		PathType = Directory.Exists(fullPath) ? PathType.Directory : PathType.File;
 	}
 
 	/// <summary>Creates a problem from just a file's details. Used by the scanner's sample data.</summary>
 	public ProblemInfo(string fileName, string fullPath, string basePath, PathType pathType, string problem,
-		Severity severity, string? mod = null, string? solution = null, Collection<string>? fileList = null)
+		Severity severity, string? mod = null, string? solution = null, Collection<string>? itemList = null)
 	{
 		Type = ProblemType.Unknown;
 		FileName = fileName;
@@ -174,7 +173,7 @@ public class ProblemInfo : ObservableObject
 		Severity = severity;
 		Mod = mod;
 		Solution = solution;
-		FileList = fileList;
+		ItemList = itemList;
 	}
 
 	public ProblemType Type { get; }
@@ -225,7 +224,21 @@ public class ProblemInfo : ObservableObject
 	public string? Url { get; private set; }
 
 	/// <summary>Extra rows for problems that are about many files at once.</summary>
-	public Collection<string>? FileList { get; private set; }
+	public Collection<string>? ItemList { get; private set; }
+
+	/// <summary>Text of the button that opens <see cref="ItemList" />.</summary>
+	public string ItemListLabel => Type switch
+	{
+		ProblemType.ModuleInvalidWorkshopObject => "Object List",
+		_ => "File List",
+	};
+
+	/// <summary>Title of the window that shows <see cref="ItemList" />.</summary>
+	public string ItemListTitle => Type switch
+	{
+		ProblemType.ModuleInvalidWorkshopObject => "Workshop Objects",
+		_ => "Files",
+	};
 
 	public Severity Severity { get; }
 

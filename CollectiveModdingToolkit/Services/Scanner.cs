@@ -321,7 +321,7 @@ public static partial class Scanner
 						game.GetBasePath(module.RealPath),
 						module.Mod,
 						issue.Solution,
-						fileList: issue.Items == null ? null : [.. issue.Items]));
+						itemList: issue.Items == null ? null : [.. issue.Items]));
 		}
 	}
 
@@ -1220,7 +1220,7 @@ public static partial class Scanner
 			InfoRaceSubgraphs,
 			solution:
 			"IF you are experiencing stutter when moving between cells, removing some of these mods could alleviate performance issues.\nMerging them may also reduce stutter.",
-			fileList: list) { Title = $"{total} SADD Records from {modules.Count} modules" });
+			itemList: list) { Title = $"{total} SADD Records from {modules.Count} modules" });
 	}
 
 	/// <summary>Counts non-overlapping occurrences of <paramref name="pattern" /> in a file, without loading it all.</summary>

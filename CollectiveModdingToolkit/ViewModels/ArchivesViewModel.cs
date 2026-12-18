@@ -168,7 +168,7 @@ public partial class ArchivesViewModel : GameViewModelBase
 
 	[RelayCommand(CanExecute = nameof(HasPatchFailures))]
 	private void ShowPatchFailures() =>
-		_dialogs.ShowFileList("Patch Failures", "These archives could not be patched:", PatchFailures);
+		_dialogs.ShowListWindow("Patch Failures", PatchFailures, "These archives could not be patched:");
 
 	[RelayCommand(CanExecute = nameof(IsNotProcessing))]
 	private async Task PatchArchives()

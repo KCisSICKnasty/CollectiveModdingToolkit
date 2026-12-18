@@ -38,12 +38,12 @@ public partial class ListWindow : Window
 		};
 	}
 
-	public static void Open(Window? owner, string title, string info, IReadOnlyList<string> lines)
+	public static void Open(Window? owner, string title, IReadOnlyList<string> lines, string? info)
 	{
 		ListWindow window = new()
 		{
 			Title = title,
-			InfoText = { Text = info, IsVisible = info.Length > 0 },
+			InfoText = { Text = info, IsVisible = info is { Length: > 0 } },
 			ItemList = { ItemsSource = lines },
 		};
 		if (owner != null)

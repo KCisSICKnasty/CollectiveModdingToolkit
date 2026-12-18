@@ -44,7 +44,7 @@ public interface IClipboardService
 public interface IDialogService
 {
 	void ShowAbout(string title, string text);
-	void ShowFileList(string title, string info, IReadOnlyList<string> lines);
+	void ShowListWindow(string title, IReadOnlyList<string> lines, string? info);
 
 	/// <summary>Opens a window showing a texture. It doesn't block the app, and any number can be open.</summary>
 	void ShowTexture(TextureSource source);
@@ -117,8 +117,8 @@ public sealed class DialogService : IDialogService
 
 	public void ShowAbout(string title, string text) => AboutWindow.Open(AppWindow.Main, title, text);
 
-	public void ShowFileList(string title, string info, IReadOnlyList<string> lines) =>
-		ListWindow.Open(AppWindow.Main, title, info, lines);
+	public void ShowListWindow(string title, IReadOnlyList<string> lines, string? info) =>
+		ListWindow.Open(AppWindow.Main, title, lines, info);
 
 	public void ShowTexture(TextureSource source) => TextureViewerWindow.Open(AppWindow.Main, source);
 
