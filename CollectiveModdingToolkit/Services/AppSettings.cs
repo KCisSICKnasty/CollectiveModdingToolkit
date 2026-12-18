@@ -72,6 +72,10 @@ public sealed partial class AppSettings : ObservableObject
 	[ObservableProperty]
 	public partial string? GameInstallPath { get; set; }
 
+	/// <summary>Every manually-added install path. Saved as "customInstalls".</summary>
+	[ObservableProperty]
+	public partial ImmutableList<CustomInstall> CustomInstalls { get; set; } = [];
+
 	/// <summary>Check Nexus Mods for a newer version when the app starts.</summary>
 	[ObservableProperty]
 	public partial bool CheckForUpdates { get; set; } = true;
@@ -119,6 +123,18 @@ public sealed partial class AppSettings : ObservableObject
 	[ObservableProperty]
 	public partial ImmutableHashSet<string> ScanDisabledJunk { get; set; } = [];
 
+	public void RememberInstall(string game, string? variant, string path)
+	{
+		CustomInstall entry = new(game, variant, path);
+		var existing = CustomInstalls.FirstOrDefault(c => c.Matches(game, path));
+		if (existing == entry) return;
+
+		CustomInstalls = existing == null ? CustomInstalls.Add(entry) : CustomInstalls.Replace(existing, entry);
+	}
+
+	public void ForgetInstall(string game, string path) =>
+		CustomInstalls = CustomInstalls.RemoveAll(c => c.Matches(game, path));
+
 	public bool IsJunkEnabled(string pattern) => !ScanDisabledJunk.Contains(pattern);
 
 	public void SetJunkEnabled(string pattern, bool enabled) =>
@@ -162,6 +178,17 @@ public sealed partial class AppSettings : ObservableObject
 
 					if (TryReadString(root, "gameInstallPath", out var installPath))
 						settings.GameInstallPath = installPath;
+
+					if (root.TryGetProperty("customInstalls", out var installs) &&
+					    installs.ValueKind == JsonValueKind.Array)
+						settings.CustomInstalls = installs.EnumerateArray()
+							.Where(e => e.ValueKind == JsonValueKind.Object)
+							.Select(e => (Game: TryReadString(e, "game", out var g) ? g : null,
+								Variant: TryReadString(e, "variant", out var v) ? v : null,
+								Path: TryReadString(e, "path", out var p) ? p : null))
+							.Where(c => c.Game != null && c.Path != null)
+							.Select(c => new CustomInstall(c.Game!, c.Variant, c.Path!))
+							.ToImmutableList();
 
 					if (TryReadBool(root, "checkForUpdates", out var checkUpdates))
 						settings.CheckForUpdates = checkUpdates;
@@ -287,6 +314,21 @@ public sealed partial class AppSettings : ObservableObject
 				else
 					writer.WriteNull("gameInstallPath");
 
+				writer.WriteStartArray("customInstalls");
+				foreach (var install in CustomInstalls)
+				{
+					writer.WriteStartObject();
+					writer.WriteString("game", install.Game);
+					if (install.Variant is { } installVariant)
+						writer.WriteString("variant", installVariant);
+					else
+						writer.WriteNull("variant");
+
+					writer.WriteString("path", install.Path);
+					writer.WriteEndObject();
+				}
+
+				writer.WriteEndArray();
 				writer.WriteBoolean("checkForUpdates", CheckForUpdates);
 				if (LastUpdateCheck is { } lastCheck)
 					writer.WriteString("lastUpdateCheck", lastCheck.ToString("O"));
@@ -389,4 +431,11 @@ public sealed partial class AppSettings : ObservableObject
 		Log.Warning($"Ignoring invalid value for '{name}': {element.GetString()}");
 		return false;
 	}
+}
+
+/// <summary>A manually-added install path, with the game and variant it was added for.</summary>
+public sealed record CustomInstall(string Game, string? Variant, string Path)
+{
+	public bool Matches(string game, string path) =>
+		Game.Equals(game, StringComparison.OrdinalIgnoreCase) && Path.Equals(path, StringComparison.OrdinalIgnoreCase);
 }

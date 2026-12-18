@@ -122,6 +122,10 @@ public sealed partial class SettingsViewModel : ViewModelBase
 	[ObservableProperty]
 	public partial bool HasVariants { get; private set; }
 
+	/// <summary>Whether the selected install is a custom one that can be forgotten.</summary>
+	[ObservableProperty]
+	public partial bool CanForgetInstall { get; private set; }
+
 	/// <summary>Why the last folder picked isn't usable, or empty.</summary>
 	[ObservableProperty]
 	public partial string InstallError { get; private set; } = string.Empty;
@@ -195,7 +199,11 @@ public sealed partial class SettingsViewModel : ViewModelBase
 		if (_syncing || value == null) return;
 
 		InstallError = string.Empty;
-		_ = Session.SwitchGameAsync(Session.GameName, Session.GameVariant, value.Path);
+
+		var saved = value.Path == null
+			? null
+			: AppSettings.Current.CustomInstalls.FirstOrDefault(c => c.Matches(Session.GameName, value.Path));
+		_ = Session.SwitchGameAsync(Session.GameName, saved != null ? saved.Variant : Session.GameVariant, value.Path);
 	}
 
 	partial void OnSelectedVariantChanged(VariantChoice? value)
@@ -224,6 +232,17 @@ public sealed partial class SettingsViewModel : ViewModelBase
 		await Session.SwitchGameAsync(Session.GameName, Session.GameVariant, path);
 	}
 
+	/// <summary>Removes the selected custom install and goes back to automatic.</summary>
+	[RelayCommand]
+	private async Task ForgetInstallAsync()
+	{
+		if (Session.InstallPath is not { } path) return;
+
+		AppSettings.Current.ForgetInstall(Session.GameName, path);
+		InstallError = string.Empty;
+		await Session.SwitchGameAsync(Session.GameName, Session.GameVariant);
+	}
+
 	/// <summary>
 	///     Shows the session's game and installs. Runs on every session change, so loads and failed switches both land
 	///     here.
@@ -233,9 +252,15 @@ public sealed partial class SettingsViewModel : ViewModelBase
 		_syncing = true;
 		try
 		{
+			// Launching via Mod Organizer overrides and disables settings
+			var loaded = Session is { ModManager: ModOrganizer, Game: { } g } ? g : null;
+			var gameName = loaded?.Detection.Profile.Definition.Name ?? Session.GameName;
+			var gameVariant = loaded == null ? Session.GameVariant : loaded.Detection.Profile.Variant?.Name;
+			var installPath = loaded == null ? Session.InstallPath : loaded.GamePath;
+
 			SelectedGame = GameChoices.FirstOrDefault(c =>
-				c.Name.Equals(Session.GameName, StringComparison.OrdinalIgnoreCase));
-			var definition = GameCatalog.Resolve(Session.GameName).Game;
+				c.Name.Equals(gameName, StringComparison.OrdinalIgnoreCase));
+			var definition = GameCatalog.Resolve(gameName).Game;
 			var variants = GameCatalog.VariantsOf(definition).ToList();
 			VariantChoice detect = new(null, "Detect automatically");
 			VariantChoices =
@@ -244,20 +269,26 @@ public sealed partial class SettingsViewModel : ViewModelBase
 				new VariantChoice(GameCatalog.NoVariant, definition.Name),
 				.. variants.Select(v => new VariantChoice(v.Name, v.Name)),
 			];
+			var variantName = loaded != null ? gameVariant ?? GameCatalog.NoVariant : gameVariant;
 			SelectedVariant = VariantChoices.FirstOrDefault(c =>
-				c.Name != null && c.Name.Equals(Session.GameVariant, StringComparison.OrdinalIgnoreCase)) ?? detect;
+				c.Name != null && c.Name.Equals(variantName, StringComparison.OrdinalIgnoreCase)) ?? detect;
 			HasVariants = variants.Count > 0;
 
 			InstallChoice automatic = new(null, "Automatic");
-			InstallChoices =
+			List<InstallChoice> installChoices =
 			[
 				automatic,
 				.. Session.Installs.Select(i => new InstallChoice(i.Path,
-					i.Store == GameStore.Custom ? $"{i.Path} (chosen)" : $"{i.Path} ({i.Store})")),
+					i.Store == GameStore.Custom ? $"Manual: {i.Path}" : $"{i.Store}: {i.Path}")),
 			];
+			if (loaded != null && !installChoices.Any(c =>
+				    c.Path != null && c.Path.Equals(installPath, StringComparison.OrdinalIgnoreCase)))
+				installChoices.Add(new InstallChoice(installPath, $"Mod Organizer: {installPath}"));
+
+			InstallChoices = installChoices;
 			SelectedInstall = InstallChoices.FirstOrDefault(c =>
 				c.Path != null &&
-				c.Path.Equals(Session.InstallPath, StringComparison.OrdinalIgnoreCase)) ?? automatic;
+				c.Path.Equals(installPath, StringComparison.OrdinalIgnoreCase)) ?? automatic;
 
 			var detection = Session.Game?.Detection;
 			DetectedGame = detection == null
@@ -267,6 +298,8 @@ public sealed partial class SettingsViewModel : ViewModelBase
 					: $"{detection.Profile.Name} ({detection.Detail})";
 			CanChooseGame = Session is { CanRefresh: true, ModManager: not ModOrganizer };
 			CanChooseInstall = CanChooseGame;
+			CanForgetInstall = CanChooseGame && SelectedInstall?.Path is { } selected && Session.Installs.Any(i =>
+				i.Store == GameStore.Custom && i.Path.Equals(selected, StringComparison.OrdinalIgnoreCase));
 		}
 		finally
 		{

@@ -113,6 +113,12 @@ public sealed partial class GameSession : ObservableObject
 
 		// The manager is set up for the game itself; every variant shares its install and user-data folders.
 		List<GameInstall> installs = [.. InstallFinder.Find(definition)];
+		foreach (var saved in AppSettings.Current.CustomInstalls)
+			if (saved.Game.Equals(name, StringComparison.OrdinalIgnoreCase) &&
+			    !installs.Any(i => i.Path.Equals(saved.Path, StringComparison.OrdinalIgnoreCase)) &&
+			    InstallFinder.IsInstall(definition, saved.Path))
+				installs.Add(new GameInstall(definition, saved.Path, GameStore.Custom));
+
 		if (installPath != null && !installs.Any(i => i.Path.Equals(installPath, StringComparison.OrdinalIgnoreCase)))
 		{
 			if (InstallFinder.IsInstall(definition, installPath))
@@ -195,6 +201,10 @@ public sealed partial class GameSession : ObservableObject
 			AppSettings.Current.Game = gameName;
 			AppSettings.Current.GameVariant = variant;
 			AppSettings.Current.GameInstallPath = installPath;
+			if (installPath != null && installs.Any(i =>
+				    i.Store == GameStore.Custom && i.Path.Equals(installPath, StringComparison.OrdinalIgnoreCase)))
+				AppSettings.Current.RememberInstall(gameName, variant, installPath);
+
 			ModManager = modManager;
 			Installs = installs;
 			Game = game;
