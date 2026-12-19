@@ -342,8 +342,9 @@ public static class ModuleChecker
 		var formId = context.GetLoadOrderFormId(record.FormKey) is { } id
 			? id.ToString("X8")
 			: record.FormKey.ID.ToString("X6");
+		var signature = GetRecordSignature(record);
 		return
-			$"{editorId}{name}[{record.Registration.Name}:{formId}]{(isOverride ? $" (override of {record.FormKey.ModKey.FileName})" : string.Empty)}";
+			$"{editorId}{name}[{signature}:{formId}]{(isOverride ? $" (override of {record.FormKey.ModKey.FileName})" : string.Empty)}";
 	}
 
 	/// <summary>A workshop object to be checked against rules.</summary>
