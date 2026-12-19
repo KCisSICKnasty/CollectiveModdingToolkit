@@ -57,10 +57,36 @@ along with this program; if not, see <https://www.gnu.org/licenses/>.
 
 					<ctrl:GroupBox Header="Game"
 					               HorizontalAlignment="Stretch">
-						<StackPanel Orientation="Vertical"
-						            Spacing="5">
-							<TextBlock Classes="Small" Text="Game" />
-							<ComboBox ItemsSource="{Binding GameChoices}"
+
+						<Grid RowSpacing="5"
+						      ColumnSpacing="5"
+						      ColumnDefinitions="Auto,*"
+						      RowDefinitions="Auto,Auto,Auto,Auto,Auto">
+
+							<TextBlock Grid.Row="0" Grid.Column="0"
+							           Classes="Small"
+							           HorizontalAlignment="Right"
+							           VerticalAlignment="Center"
+							           Text="Loaded:" />
+							<StackPanel Grid.Row="0" Grid.Column="1">
+								<TextBlock Classes="Small Bad"
+								           TextWrapping="Wrap"
+								           Text="{Binding InstallError}"
+								           IsVisible="{Binding InstallError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+								<TextBlock Classes="Small"
+								           TextWrapping="Wrap"
+								           Text="{Binding DetectedGame}" />
+								<TextBlock Classes="Small"
+								           TextWrapping="Wrap"
+								           Text="{Binding DetectedInstall}" />
+							</StackPanel>
+
+							<TextBlock Grid.Row="1" Grid.Column="0"
+							           Classes="Small"
+							           HorizontalAlignment="Right"
+							           VerticalAlignment="Center"
+							           Text="Game:" />
+							<ComboBox Grid.Row="1" Grid.Column="1" ItemsSource="{Binding GameChoices}"
 							          SelectedItem="{Binding SelectedGame, Mode=TwoWay}"
 							          IsEnabled="{Binding CanChooseGame}"
 							          HorizontalAlignment="Stretch">
@@ -70,8 +96,14 @@ along with this program; if not, see <https://www.gnu.org/licenses/>.
 									</DataTemplate>
 								</ComboBox.ItemTemplate>
 							</ComboBox>
-							<TextBlock Classes="Small" Text="Variant" IsVisible="{Binding HasVariants}" />
-							<ComboBox ItemsSource="{Binding VariantChoices}"
+
+							<TextBlock Grid.Row="2" Grid.Column="0"
+							           Classes="Small"
+							           HorizontalAlignment="Right"
+							           VerticalAlignment="Center"
+							           IsVisible="{Binding HasVariants}"
+							           Text="Variant:" />
+							<ComboBox Grid.Row="2" Grid.Column="1" ItemsSource="{Binding VariantChoices}"
 							          SelectedItem="{Binding SelectedVariant, Mode=TwoWay}"
 							          IsEnabled="{Binding CanChooseGame}"
 							          IsVisible="{Binding HasVariants}"
@@ -82,8 +114,13 @@ along with this program; if not, see <https://www.gnu.org/licenses/>.
 									</DataTemplate>
 								</ComboBox.ItemTemplate>
 							</ComboBox>
-							<TextBlock Classes="Small" Text="Install" />
-							<ComboBox ItemsSource="{Binding InstallChoices}"
+
+							<TextBlock Grid.Row="3" Grid.Column="0"
+							           Classes="Small"
+							           HorizontalAlignment="Right"
+							           VerticalAlignment="Center"
+							           Text="Install:" />
+							<ComboBox Grid.Row="3" Grid.Column="1" ItemsSource="{Binding InstallChoices}"
 							          SelectedItem="{Binding SelectedInstall, Mode=TwoWay}"
 							          IsEnabled="{Binding CanChooseInstall}"
 							          HorizontalAlignment="Stretch"
@@ -94,7 +131,9 @@ along with this program; if not, see <https://www.gnu.org/licenses/>.
 									</DataTemplate>
 								</ComboBox.ItemTemplate>
 							</ComboBox>
-							<StackPanel Orientation="Horizontal"
+
+							<StackPanel Grid.Row="4" Grid.Column="1" Grid.ColumnSpan="2"
+							            Orientation="Horizontal"
 							            Spacing="5">
 								<Button Content="Browse for install folder..."
 								        Command="{Binding BrowseInstallCommand}"
@@ -103,14 +142,7 @@ along with this program; if not, see <https://www.gnu.org/licenses/>.
 								        Command="{Binding ForgetInstallCommand}"
 								        IsEnabled="{Binding CanForgetInstall}" />
 							</StackPanel>
-							<TextBlock Classes="Small Bad"
-							           TextWrapping="Wrap"
-							           Text="{Binding InstallError}"
-							           IsVisible="{Binding InstallError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-							<TextBlock Classes="Small"
-							           TextWrapping="Wrap"
-							           Text="{Binding DetectedGame, StringFormat='Loaded: {0}'}" />
-						</StackPanel>
+						</Grid>
 					</ctrl:GroupBox>
 
 				</StackPanel>

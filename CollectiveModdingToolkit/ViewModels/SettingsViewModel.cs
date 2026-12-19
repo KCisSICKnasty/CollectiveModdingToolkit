@@ -134,6 +134,10 @@ public sealed partial class SettingsViewModel : ViewModelBase
 	[ObservableProperty]
 	public partial string DetectedGame { get; private set; } = string.Empty;
 
+	/// <summary>The install path loaded.</summary>
+	[ObservableProperty]
+	public partial string DetectedInstall { get; private set; } = string.Empty;
+
 	/// <summary>
 	///     Whether the game and install can be changed: not while loading, and not for Mod Organizer, which names its
 	///     own.
@@ -296,6 +300,16 @@ public sealed partial class SettingsViewModel : ViewModelBase
 				: detection.Detail == null
 					? detection.Profile.Name
 					: $"{detection.Profile.Name} ({detection.Detail})";
+
+			var loadedPath = Session.Game?.GamePath;
+			DetectedInstall = SelectedInstall != automatic
+				? SelectedInstall.Label
+				: loadedPath == null
+					? string.Empty
+					: installChoices.FirstOrDefault(c =>
+						  c.Path != null && c.Path.Equals(loadedPath, StringComparison.OrdinalIgnoreCase))?.Label ??
+					  loadedPath;
+
 			CanChooseGame = Session is { CanRefresh: true, ModManager: not ModOrganizer };
 			CanChooseInstall = CanChooseGame;
 			CanForgetInstall = CanChooseGame && SelectedInstall?.Path is { } selected && Session.Installs.Any(i =>
