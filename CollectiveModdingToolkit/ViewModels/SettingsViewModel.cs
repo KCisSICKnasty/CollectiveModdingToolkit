@@ -302,6 +302,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
 				: detection.Detail == null
 					? detection.Profile.Name
 					: $"{detection.Profile.Name} ({detection.Detail})";
+			if (loaded != null) DetectedGame += " (set by Mod Organizer 2)";
 
 			var loadedPath = Session.Game?.GamePath;
 			DetectedInstall = SelectedInstall != automatic
