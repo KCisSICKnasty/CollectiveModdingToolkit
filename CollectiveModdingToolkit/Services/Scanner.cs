@@ -700,8 +700,9 @@ public static partial class Scanner
 			solution = SolutionType.UnknownFormat;
 		}
 
-		AddFileProblem(problems, game, manager, entry, ProblemType.UnexpectedFormat, Severity.Medium, summary,
-			solution, inner: inner);
+		if (ext != "json" || !entry.Relative.Contains("OpenAnimationReplacer", StringComparison.OrdinalIgnoreCase))
+			AddFileProblem(problems, game, manager, entry, ProblemType.UnexpectedFormat, Severity.Medium, summary,
+				solution, inner: inner);
 	}
 
 	/// <summary>Empty files that exist on purpose: mod manager markers and dotfiles such as .gitkeep.</summary>
