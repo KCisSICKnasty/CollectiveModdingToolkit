@@ -19,8 +19,10 @@
  */
 
 using System.Collections.Generic;
+using System.Text.RegularExpressions;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 
 namespace CollectiveModdingToolkit.Views;
@@ -32,6 +34,24 @@ public partial class ListWindow : Window
 	public ListWindow()
 	{
 		InitializeComponent();
+
+		if (Design.IsDesignMode)
+		{
+			Title = "Junk Files";
+			InfoText.Text = "These files are not needed and can be removed.";
+			InfoText.IsVisible = true;
+			ItemList.ItemsSource = new[]
+			{
+				@"Data\Textures\Example\ExampleTexture_d.dds",
+				@"Data\Textures\Example\ExampleTexture_n.dds",
+				@"Data\Meshes\Example\ExampleMesh.nif",
+				@"Data\SKSE\Plugins\ExamplePlugin\config.json",
+				@"Data\ExampleMod - Main.ba2",
+				@"Data\ExampleMod.esp",
+			};
+			return;
+		}
+
 		KeyDown += (_, e) =>
 		{
 			if (e.Key == Key.Escape) Close();
@@ -50,6 +70,24 @@ public partial class ListWindow : Window
 			window.ShowDialog(owner);
 		else
 			window.Show();
+	}
+
+	// A form ID reference like "[STAT:010007FF]": a record signature and 6-8 hex digits.
+	[GeneratedRegex(@"\[[A-Za-z_]{4}:(?<id>[0-9A-Fa-f]{6,8})\]")]
+	private static partial Regex FormIdRegex();
+
+	private async void Button_Click_Copy(object? sender, RoutedEventArgs e)
+	{
+		try
+		{
+			if (sender is not Button { DataContext: string text }) return;
+			if (FormIdRegex().Match(text) is { Success: true } match) text = match.Groups["id"].Value;
+			if (Clipboard is { } clipboard) await clipboard.SetTextAsync(text);
+		}
+		catch
+		{
+			// ignored
+		}
 	}
 
 	private void Button_Click_Close(object? sender, RoutedEventArgs e) => Close();
