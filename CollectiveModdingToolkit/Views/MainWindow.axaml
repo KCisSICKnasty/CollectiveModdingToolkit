@@ -61,10 +61,10 @@ along with this program; if not, see <https://www.gnu.org/licenses/>.
 		</dialogHost:DialogHost.DialogContent>
 
 		<TabControl SelectedIndex="{Binding SelectedTab, Mode=TwoWay}">
-			<TabItem Header="Overview">
+			<TabItem Header="Overview" IsVisible="{Binding HasInstall}">
 				<v:TabOverview Classes="TabPage" DataContext="{Binding Overview}" />
 			</TabItem>
-			<TabItem Header="Scanner">
+			<TabItem Header="Scanner" IsVisible="{Binding HasInstall}">
 				<v:TabScanner Classes="TabPage" DataContext="{Binding Scanner}" />
 			</TabItem>
 			<TabItem Header="F4SE" IsVisible="{Binding ShowScriptExtenderTab}">
@@ -82,13 +82,13 @@ along with this program; if not, see <https://www.gnu.org/licenses/>.
 			<TabItem Header="Downgrader" IsVisible="{Binding ShowDowngraderTab}">
 				<v:TabDowngrader Classes="TabPage" DataContext="{Binding Downgrader}" />
 			</TabItem>
-			<TabItem Header="Tools">
+			<TabItem Header="Tools" IsVisible="{Binding HasInstall}">
 				<v:TabTools Classes="TabPage" DataContext="{Binding Tools}" />
 			</TabItem>
 			<TabItem Header="Settings">
 				<v:TabSettings DataContext="{Binding Settings}" />
 			</TabItem>
-			<TabItem Header="About">
+			<TabItem Header="About" IsVisible="{Binding HasInstall}">
 				<v:TabAbout Classes="TabPage" DataContext="{Binding About}" />
 			</TabItem>
 			<TabItem Header="Update"

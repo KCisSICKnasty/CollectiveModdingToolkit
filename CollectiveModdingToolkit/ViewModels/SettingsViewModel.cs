@@ -296,7 +296,9 @@ public sealed partial class SettingsViewModel : ViewModelBase
 
 			var detection = Session.Game?.Detection;
 			DetectedGame = detection == null
-				? "Loading..."
+				? Session.NoInstall
+					? $"No {gameName} install was found. Make sure you've run the game at least once, or launch from your mod manager (if using Mod Organizer 2). You may need to choose a different game or install folder below."
+					: "Loading..."
 				: detection.Detail == null
 					? detection.Profile.Name
 					: $"{detection.Profile.Name} ({detection.Detail})";

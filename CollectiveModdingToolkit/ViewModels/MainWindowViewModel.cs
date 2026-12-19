@@ -33,6 +33,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
 	private const int ScriptExtenderTabIndex = 2;
 	private const int ArchivesTabIndex = 3;
 	private const int DowngraderTabIndex = 5;
+	private const int SettingsTabIndex = 7;
 
 	/// <summary>Index of the Materials tab in the window's tab strip.</summary>
 	private const int MaterialsTabIndex = 4;
@@ -59,7 +60,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
 		Settings = new SettingsViewModel(shell, Update, Session, dialogs);
 		Session.PropertyChanged += (_, e) =>
 		{
-			if (e.PropertyName == nameof(GameSession.Game)) OnGameChanged();
+			if (e.PropertyName is nameof(GameSession.Game) or nameof(GameSession.NoInstall)) OnGameChanged();
 		};
 		About = new AboutViewModel(shell, clipboard);
 	}
@@ -67,10 +68,13 @@ public sealed partial class MainWindowViewModel : ViewModelBase
 	public GameSession Session { get; }
 
 	// Tabs for things the loaded game doesn't have are hidden. Until a game loads, everything shows.
-	public bool ShowScriptExtenderTab => Supports(GameFeature.ScriptExtender);
-	public bool ShowArchivesTab => Supports(GameFeature.Ba2);
-	public bool ShowMaterialsTab => Supports(GameFeature.Materials);
-	public bool ShowDowngraderTab => Supports(GameFeature.Downgrader);
+	public bool ShowScriptExtenderTab => HasInstall && Supports(GameFeature.ScriptExtender);
+	public bool ShowArchivesTab => HasInstall && Supports(GameFeature.Ba2);
+	public bool ShowMaterialsTab => HasInstall && Supports(GameFeature.Materials);
+	public bool ShowDowngraderTab => HasInstall && Supports(GameFeature.Downgrader);
+
+	/// <summary>False once loading finds no install, leaving only the Settings tab to fix that.</summary>
+	public bool HasInstall => !Session.NoInstall;
 
 	/// <summary>The selected tab, so other tabs can send the user somewhere.</summary>
 	[ObservableProperty]
@@ -105,10 +109,17 @@ public sealed partial class MainWindowViewModel : ViewModelBase
 	private void OnGameChanged()
 	{
 		OnPropertyChanged(nameof(WindowTitle));
+		OnPropertyChanged(nameof(HasInstall));
 		OnPropertyChanged(nameof(ShowScriptExtenderTab));
 		OnPropertyChanged(nameof(ShowArchivesTab));
 		OnPropertyChanged(nameof(ShowMaterialsTab));
 		OnPropertyChanged(nameof(ShowDowngraderTab));
+
+		if (!HasInstall)
+		{
+			SelectedTab = SettingsTabIndex;
+			return;
+		}
 
 		// Don't leave a tab that just vanished selected.
 		var hidden = SelectedTab switch

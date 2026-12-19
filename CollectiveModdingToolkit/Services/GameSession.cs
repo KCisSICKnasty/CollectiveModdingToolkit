@@ -42,8 +42,17 @@ public sealed partial class GameSession : ObservableObject
 
 	[ObservableProperty] public partial Computer? Computer { get; private set; }
 	[ObservableProperty] public partial IModManager? ModManager { get; private set; }
-	[ObservableProperty] public partial Game? Game { get; private set; }
-	[ObservableProperty] public partial bool CanRefresh { get; private set; }
+
+	[ObservableProperty]
+	[NotifyPropertyChangedFor(nameof(NoInstall))]
+	public partial Game? Game { get; private set; }
+
+	[ObservableProperty]
+	[NotifyPropertyChangedFor(nameof(NoInstall))]
+	public partial bool CanRefresh { get; private set; }
+
+	/// <summary>Whether loading finished without finding an install of the chosen game.</summary>
+	public bool NoInstall => CanRefresh && Game is null;
 
 	/// <summary>
 	///     The game the user chose (see <see cref="AppSettings.Game" />). <see cref="Game" /> says what was actually
@@ -102,7 +111,7 @@ public sealed partial class GameSession : ObservableObject
 	///     Loads a game for the name chosen. A variant's name forces that variant; a game's name has the variant
 	///     detected from the mod manager and the install.
 	/// </summary>
-	private static (IModManager Manager, Game Game, IReadOnlyList<GameInstall> Installs) CreateGame(string name,
+	private static (IModManager Manager, Game? Game, IReadOnlyList<GameInstall> Installs) CreateGame(string name,
 		string? variant, string? installPath)
 	{
 		var definition = GameCatalog.Resolve(name).Game;
@@ -133,6 +142,9 @@ public sealed partial class GameSession : ObservableObject
 			}
 		}
 
+		// With none chosen, use the first install known, which includes folders the user added by hand.
+		installPath ??= installs.FirstOrDefault()?.Path;
+
 		var manager = ModManagerDetector.Detect(new GameProfile(definition), installPath);
 		Log.Debug($"Session: using {manager.AppName}");
 
@@ -143,7 +155,43 @@ public sealed partial class GameSession : ObservableObject
 				manager.GamePath ?? installPath ?? installs.FirstOrDefault()?.Path, VariantSource.Selected);
 		Log.Info(
 			$"Session: {detection.Profile.Name} ({detection.Source}{(detection.Detail == null ? "" : $": {detection.Detail}")})");
-		return (manager, new Game(manager, detection), installs);
+		try
+		{
+			return (manager, new Game(manager, detection), installs);
+		}
+		catch (Exception e) when (e is DirectoryNotFoundException or FileNotFoundException)
+		{
+			// No install to load: the settings tab lets the user pick another game or folder.
+			Log.Warning($"Session: no {definition.Name} install could be loaded: {e.Message}");
+			return (manager, null, installs);
+		}
+	}
+
+	/// <summary>
+	///     When the chosen game has no install, looks for another game that does. Returns the original (empty) result
+	///     if none is found.
+	/// </summary>
+	private static (IModManager Manager, Game? Game, IReadOnlyList<GameInstall> Installs, string Name, string? Variant,
+		string? InstallPath) FindOtherGame(
+			(IModManager Manager, Game? Game, IReadOnlyList<GameInstall> Installs) failed,
+			string name)
+	{
+		foreach (var other in GameCatalog.Games.Where(g => !g.Name.Equals(name, StringComparison.OrdinalIgnoreCase)))
+		{
+			var path = InstallFinder.Find(other).FirstOrDefault()?.Path ??
+			           AppSettings.Current.CustomInstalls
+				           .FirstOrDefault(c => c.Game.Equals(other.Name, StringComparison.OrdinalIgnoreCase) &&
+				                                InstallFinder.IsInstall(other, c.Path))?.Path;
+			if (path == null) continue;
+
+			var result = CreateGame(other.Name, null, path);
+			if (result.Game == null) continue;
+
+			Log.Info($"Session: {name} wasn't found, so {other.Name} at {path} was loaded instead");
+			return (result.Manager, result.Game, result.Installs, other.Name, null, path);
+		}
+
+		return (failed.Manager, null, failed.Installs, name, AppSettings.Current.GameVariant, null);
 	}
 
 	private static Task<Computer> GetSharedComputer()
