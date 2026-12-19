@@ -18,6 +18,29 @@ Conventions:
 
 ## [Unreleased]
 
+### Added
+
+- Support for Fallout 4 London, laying the groundwork for other games.
+- Support for GOG, Epic, and Xbox versions of Fallout 4. This needs testing, as I don't own these versions myself.
+- Support for manually choosing a game install path in Settings.
+- Scanner: Module Issues option. Checks modules for invalid workshop objects and master issues (missing or out of order)
+- Scanner: Report and fix cubemaps broken by Archive2. Extracting with Archive2 corrupts the DDS header.
+- Scanner: Copy buttons for item lists opened from issue details.
+
+### Changed
+
+- Scanner: Check Materials outside of the Materials folder
+
+### Fixed
+
+- Scanner: Skip validating INIs for BaseNPCSwapper, which use different syntax.
+- Scanner: Ignore invisible characters within INI comments.
+- Scanner: Skip OpenAnimationReplacer JSONs for file type checks.
+
+### Removed
+
+- Scanner: Removed the old Settings button. Scan settings are in the Settings tab.
+
 ## [5.0] - 2026-12-11
 
 ### Added
