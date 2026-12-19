@@ -641,6 +641,7 @@ along with this program; if not, see <https://www.gnu.org/licenses/>.
 				           IsVisible="{Binding !HasProblems, FallbackValue=False}" />
 
 				<ScrollViewer Grid.Row="1"
+				              Theme="{DynamicResource StaticScrollViewer}"
 				              HorizontalScrollBarVisibility="Disabled"
 				              VerticalScrollBarVisibility="Auto">
 					<ItemsControl ItemsSource="{Binding Problems}">

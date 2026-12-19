@@ -59,7 +59,8 @@ along with this program; if not, see <https://www.gnu.org/licenses/>.
 		        CornerRadius="{DynamicResource TextBoxDefaultCornerRadius}"
 		        BorderBrush="{DynamicResource TextBoxDefaultBorderBrush}"
 		        Background="{DynamicResource TextBoxDefaultBackground}">
-			<ScrollViewer VerticalScrollBarVisibility="Auto"
+			<ScrollViewer Theme="{DynamicResource StaticScrollViewer}"
+			              VerticalScrollBarVisibility="Auto"
 			              HorizontalScrollBarVisibility="Disabled">
 				<TextBlock x:Name="LicenseText"
 				           Margin="6,4"

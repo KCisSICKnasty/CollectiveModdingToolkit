@@ -233,6 +233,7 @@ along with this program; if not, see <https://www.gnu.org/licenses/>.
 				           IsVisible="{Binding CurrentIssue, Converter={x:Static ObjectConverters.IsNull}}" />
 
 				<ScrollViewer Grid.Column="0"
+				              Theme="{DynamicResource StaticScrollViewer}"
 				              Margin="10,5,5,0"
 				              VerticalScrollBarVisibility="Auto"
 				              IsVisible="{Binding CurrentIssue, Converter={x:Static ObjectConverters.IsNotNull}}">

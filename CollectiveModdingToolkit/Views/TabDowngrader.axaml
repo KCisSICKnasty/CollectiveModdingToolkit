@@ -134,6 +134,7 @@ along with this program; if not, see <https://www.gnu.org/licenses/>.
 		        BorderBrush="{DynamicResource StrokeMidBrush}"
 		        Background="{DynamicResource BgSunkenBrush}">
 			<ScrollViewer x:Name="LogScroll"
+			              Theme="{DynamicResource StaticScrollViewer}"
 			              HorizontalScrollBarVisibility="Disabled">
 				<ItemsControl Margin="6,4"
 				              ItemsSource="{Binding Messages}">

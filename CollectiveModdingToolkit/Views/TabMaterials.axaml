@@ -191,6 +191,7 @@ along with this program; if not, see <https://www.gnu.org/licenses/>.
 
 			<!-- Every value, in sections -->
 			<ScrollViewer Grid.Row="2"
+			              Theme="{DynamicResource StaticScrollViewer}"
 			              VerticalScrollBarVisibility="Auto"
 			              IsVisible="{Binding HasDocument}">
 				<ItemsControl ItemsSource="{Binding Document.Groups}"

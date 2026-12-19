@@ -60,7 +60,8 @@ along with this program; if not, see <https://www.gnu.org/licenses/>.
 		           TextWrapping="Wrap"
 		           Text="This program includes the following third-party software. Select a license to read it." />
 
-		<ScrollViewer Margin="0,0,0,8">
+		<ScrollViewer Theme="{DynamicResource StaticScrollViewer}"
+		              Margin="0,0,0,8">
 			<ItemsControl x:Name="LicenseList">
 				<ItemsControl.ItemTemplate>
 					<DataTemplate x:DataType="models:LicenseNotice">
