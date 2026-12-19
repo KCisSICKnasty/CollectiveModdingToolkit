@@ -9,9 +9,9 @@
 	"dlcMasters": [
 		"DLCRobot.esm",
 		"DLCworkshop01.esm",
+		"DLCCoast.esm",
 		"DLCworkshop02.esm",
 		"DLCworkshop03.esm",
-		"DLCCoast.esm",
 		"DLCNukaWorld.esm",
 		"DLCUltraHighResolution.esm"
 	],
