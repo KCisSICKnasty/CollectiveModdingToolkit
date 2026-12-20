@@ -173,7 +173,11 @@ along with this program; if not, see <https://www.gnu.org/licenses/>.
 					           IsVisible="{Binding StatusText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
 					<ProgressBar Minimum="0"
 					             Maximum="100"
-					             Value="{Binding Progress}"
+					             Value="{Binding ProgressStep}"
+					             IsVisible="{Binding !IsNotProcessing}" />
+					<ProgressBar Minimum="0"
+					             Maximum="100"
+					             Value="{Binding ProgressOverall}"
 					             IsVisible="{Binding !IsNotProcessing}" />
 				</StackPanel>
 				<Grid>

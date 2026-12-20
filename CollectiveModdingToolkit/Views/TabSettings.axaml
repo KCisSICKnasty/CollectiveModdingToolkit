@@ -86,7 +86,8 @@ along with this program; if not, see <https://www.gnu.org/licenses/>.
 							           HorizontalAlignment="Right"
 							           VerticalAlignment="Center"
 							           Text="Game:" />
-							<ComboBox Grid.Row="1" Grid.Column="1" ItemsSource="{Binding GameChoices}"
+							<ComboBox Grid.Row="1" Grid.Column="1"
+							          ItemsSource="{Binding GameChoices}"
 							          SelectedItem="{Binding SelectedGame, Mode=TwoWay}"
 							          IsEnabled="{Binding CanChooseGame}"
 							          HorizontalAlignment="Stretch">
@@ -103,7 +104,8 @@ along with this program; if not, see <https://www.gnu.org/licenses/>.
 							           VerticalAlignment="Center"
 							           IsVisible="{Binding HasVariants}"
 							           Text="Variant:" />
-							<ComboBox Grid.Row="2" Grid.Column="1" ItemsSource="{Binding VariantChoices}"
+							<ComboBox Grid.Row="2" Grid.Column="1"
+							          ItemsSource="{Binding VariantChoices}"
 							          SelectedItem="{Binding SelectedVariant, Mode=TwoWay}"
 							          IsEnabled="{Binding CanChooseGame}"
 							          IsVisible="{Binding HasVariants}"
@@ -120,7 +122,8 @@ along with this program; if not, see <https://www.gnu.org/licenses/>.
 							           HorizontalAlignment="Right"
 							           VerticalAlignment="Center"
 							           Text="Install:" />
-							<ComboBox Grid.Row="3" Grid.Column="1" ItemsSource="{Binding InstallChoices}"
+							<ComboBox Grid.Row="3" Grid.Column="1"
+							          ItemsSource="{Binding InstallChoices}"
 							          SelectedItem="{Binding SelectedInstall, Mode=TwoWay}"
 							          IsEnabled="{Binding CanChooseInstall}"
 							          HorizontalAlignment="Stretch"
@@ -132,7 +135,7 @@ along with this program; if not, see <https://www.gnu.org/licenses/>.
 								</ComboBox.ItemTemplate>
 							</ComboBox>
 
-							<StackPanel Grid.Row="4" Grid.Column="1" Grid.ColumnSpan="2"
+							<StackPanel Grid.Row="4" Grid.Column="1"
 							            Orientation="Horizontal"
 							            Spacing="5">
 								<Button Content="Browse for install folder..."

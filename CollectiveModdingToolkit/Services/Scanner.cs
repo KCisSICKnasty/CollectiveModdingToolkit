@@ -188,23 +188,50 @@ public static partial class Scanner
 	}
 
 	public static List<ProblemInfo> Scan(Game game, Computer? computer, ScanOptions options,
-		IProgress<Progress>? progress = null, CancellationToken token = default)
+		IProgress<Progress>? progressStep = null, IProgress<Progress>? progressOverall = null,
+		CancellationToken token = default)
 	{
 		List<ProblemInfo> problems = [];
 
-		if (options.OverviewIssues) problems.AddRange(game.Problems);
+		var walkWeight = new[]
+		{
+			options.WrongFormat, options.LoosePrevis, options.JunkFiles,
+			options.ProblemOverrides, options.TextureIssues, options.MaterialIssues,
+			options.BestPractices, options.ModSettings, options.BadModFiles,
+		}.Count(static b => b);
+
+		var tracker = new ScanProgress(progressStep, progressOverall,
+			(options.OverviewIssues ? 1 : 0) + (options.GameSettings ? 1 : 0) + (options.RaceSubgraphs ? 1 : 0) +
+			(options.ModuleIssues ? 1 : 0) + walkWeight);
+		tracker.Begin(0, "Starting...");
+
+		if (options.OverviewIssues)
+		{
+			tracker.Begin(1, "Collecting overview issues...");
+			problems.AddRange(game.Problems);
+			tracker.Report(new Progress(100));
+		}
 
 		if (options.GameSettings)
 		{
-			foreach (var file in game.SettingsFiles)
+			tracker.Begin(1);
+			var total = game.SettingsFiles.Count() + 1;
+			foreach (var (index, file) in game.SettingsFiles.Index())
+			{
+				token.ThrowIfCancellationRequested();
+				tracker.Report(new Progress(100.0 * index / total,
+					$"Checking settings... {Path.GetFileName(file.Path)}"));
 				ReportSettingsIssues(file, problems, null);
+			}
 
+			tracker.Report(new Progress(100.0 * (total - 1) / total, "Checking settings... Game INIs"));
 			CheckGameSettings(game, computer, problems);
+			tracker.Report(new Progress(100));
 		}
 
 		try
 		{
-			ScanFiles(game, options, problems, progress, token);
+			ScanFiles(game, options, problems, tracker, walkWeight, token);
 		}
 		catch (OperationCanceledException)
 		{
@@ -228,6 +255,8 @@ public static partial class Scanner
 			? IsWhitelisted(p.Type, p.FileName, p.RelativePath)
 			: IsWhitelisted(p.Type, p.ListTitle, p.Title));
 
+		tracker.Begin(0);
+		tracker.Report(new Progress(100));
 		return problems;
 	}
 
@@ -277,17 +306,17 @@ public static partial class Scanner
 	}
 
 	private static void ScanModules(Game game, ScanOptions options, List<ProblemInfo> problems,
-		IProgress<Progress>? progress, CancellationToken token)
+		ScanProgress progress, CancellationToken token)
 	{
-		progress?.Report(new Progress("Preparing modules...", 1));
+		progress.Report(new Progress(0, "Preparing modules..."));
 		Warmup.Init();
 
 		using var context = ModuleCheckContext.Create(game, token);
 
-		foreach (var name in game.ModulesLoadOrder)
+		var moduleCount = Math.Max(1, game.ModulesLoadOrder.Count());
+		foreach (var (moduleIndex, name) in game.ModulesLoadOrder.Index())
 		{
 			token.ThrowIfCancellationRequested();
-			progress?.Report(new Progress("Counting race subgraph records...", 1));
 
 			if (!options.BaseGame && game.Profile.IsBaseGameName(name)) continue;
 			if (!options.DLC && game.Profile.IsDLCName(name)) continue;
@@ -295,6 +324,8 @@ public static partial class Scanner
 
 			// Unreadable modules are already reported as invalid.
 			if (!game.ModulesWinning.TryGetValue(name, out var module) || module.IsReadable != true) continue;
+
+			progress.Report(new Progress(100.0 * moduleIndex / moduleCount, $"Checking module {name}..."));
 
 			List<ModuleIssue> issues;
 			try
@@ -326,17 +357,25 @@ public static partial class Scanner
 	}
 
 	private static void ScanFiles(Game game, ScanOptions options, List<ProblemInfo> problems,
-		IProgress<Progress>? progress, CancellationToken token)
+		ScanProgress progress, double walkWeight, CancellationToken token)
 	{
 		if (options.RaceSubgraphs)
 		{
-			progress?.Report(new Progress("Counting race subgraph records...", 1));
+			progress.Begin(1, "Counting race subgraph records...");
 			ScanRaceSubgraphs(game, problems, token);
+			progress.Report(new Progress(100));
 		}
 
-		if (options.ModuleIssues) ScanModules(game, options, problems, progress, token);
+		if (options.ModuleIssues)
+		{
+			progress.Begin(1);
+			ScanModules(game, options, problems, progress, token);
+			progress.Report(new Progress(100));
+		}
 
 		if (!options.NeedsFileWalk) return;
+
+		progress.Begin(walkWeight, "Preparing file scan...");
 
 		if (!Directory.Exists(game.DataPath))
 		{
@@ -356,7 +395,7 @@ public static partial class Scanner
 			StringComparer.OrdinalIgnoreCase);
 		string[] skipSuffixes = [.. manager.SkipFileSuffixes];
 
-		progress?.Report(new Progress("Building mod file index...", 1));
+		progress.Text("Building mod file index...");
 		var files = BuildIndex(game, manager, skipDirectories, skipSuffixes, token);
 		string[] topFolders =
 		[
@@ -376,20 +415,24 @@ public static partial class Scanner
 		if (options.MaterialIssues)
 			context.Textures = TextureLookup.Build(game, files, e => GetSourcePath(manager, e),
 				TextureCoverageFor(options), name => ArchiveTextureCoverage(game, options, readArchives, name),
-				text => progress?.Report(new Progress(text, 1)), token);
+				progress.Text, token);
 
 		if (readArchives)
 		{
-			progress?.Report(new Progress("Resolving archive overrides...", 1));
+			progress.Text("Resolving archive overrides...");
 			context.ArchiveWinners = IndexArchiveWinners(game, token);
 		}
 
 		var reportedFolders = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 		var currentTop = string.Empty;
 
+		var totalBytes = Math.Max(1.0, files.Values.Sum(e => (double)Math.Max(1, e.Length)));
+		var walk = new WalkProgress(progress, totalBytes);
+
 		foreach (var entry in files.Values.OrderBy(e => e.Relative, StringComparer.OrdinalIgnoreCase))
 		{
 			token.ThrowIfCancellationRequested();
+			var entryBytes = (double)Math.Max(1, entry.Length);
 			var parts = entry.Relative.Split('\\');
 			var dirs = parts[..^1];
 			var root = dirs.Length > 0 ? dirs[0].ToLowerInvariant() : null;
@@ -398,8 +441,7 @@ public static partial class Scanner
 			{
 				currentTop = root;
 				var index = Array.FindIndex(topFolders, f => f.Equals(root, StringComparison.OrdinalIgnoreCase)) + 1;
-				progress?.Report(new Progress($"Scanning... {index}/{topFolders.Length}: {dirs[0]}",
-					100.0 * index / Math.Max(1, topFolders.Length)));
+				walk.SetStatus($"Scanning... {index}/{topFolders.Length}: {dirs[0]}");
 			}
 
 			ScanFile(context, entry, entry.Relative, files.ContainsKey, reportedFolders, null);
@@ -412,26 +454,35 @@ public static partial class Scanner
 
 			// Only archives directly in Data are loaded by the game.
 			var fileName = parts[^1];
-			if (root != null || !fileName.EndsWith(".ba2", StringComparison.OrdinalIgnoreCase)) continue;
+			if (root != null || !fileName.EndsWith(".ba2", StringComparison.OrdinalIgnoreCase))
+			{
+				walk.Finish(entryBytes);
+				continue;
+			}
 
 			var whitelisted = ArchiveNameWhitelist.Contains(fileName);
 			var origin = GetArchiveOrigin(game, fileName, whitelisted);
 			if ((origin == ArchiveOrigin.BaseGame && !options.BaseGame) ||
 			    (origin == ArchiveOrigin.DLC && !options.DLC) ||
 			    (origin == ArchiveOrigin.CC && !options.CC))
+			{
+				walk.Finish(entryBytes);
 				continue;
+			}
 
 			// Archives the game doesn't load are never used, so their contents don't matter until the name is fixed.
 			if (readArchives && archivesEnabled.Contains(fileName))
 			{
-				progress?.Report(new Progress($"Reading archive: {fileName}", 100.0));
-				ScanArchive(context, entry);
+				walk.SetStatus($"Reading archive: {fileName}");
+				ScanArchive(context, entry, fraction => walk.Report(entryBytes * fraction));
 			}
 
 			if (!whitelisted && !archivesEnabled.Contains(fileName)) CheckArchiveName(context, entry, fileName);
+			walk.Finish(entryBytes);
 		}
 
 		if (options.ModSettings) CheckModSettings(context);
+		progress.Report(new Progress(100));
 	}
 
 	/// <summary>Which of a texture's format problems the scan reports on the texture. See <see cref="TextureCoverage" />.</summary>
@@ -798,7 +849,7 @@ public static partial class Scanner
 		 !winner.Equals(GetSourcePath(c.Manager, archive), StringComparison.OrdinalIgnoreCase));
 
 	/// <summary>Reads a BA2's index and applies the per-file checks to everything in it.</summary>
-	private static void ScanArchive(ScanContext c, Entry entry)
+	private static void ScanArchive(ScanContext c, Entry entry, Action<double>? onProgress = null)
 	{
 		var path = GetSourcePath(c.Manager, entry);
 		List<Ba2Entry> files;
@@ -821,9 +872,10 @@ public static partial class Scanner
 		// Paths inside archives may use either slash.
 		var names = new HashSet<string>(files.Select(f => f.Path.Replace('/', '\\')), StringComparer.OrdinalIgnoreCase);
 		var reportedFolders = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-		foreach (var file in files)
+		foreach (var (index, file) in files.Index())
 		{
 			c.Token.ThrowIfCancellationRequested();
+			onProgress?.Invoke((double)index / files.Count);
 			ScanFile(c, entry, file.Path.Replace('/', '\\'), names.Contains, reportedFolders, file);
 		}
 	}
@@ -1286,5 +1338,71 @@ public static partial class Scanner
 	/// <summary>One file as the game would see it: the winning copy across the Data folder and every mod.</summary>
 	internal sealed record Entry(string Relative, string FullPath, string? Mod, string Root, long Length);
 
-	public readonly record struct Progress(string Text, double Percent);
+	public readonly record struct Progress(double Percent, string? Text = null);
+
+	/// <summary>Reports the file walk's progress by bytes, only when the whole percent or the status changes.</summary>
+	private sealed class WalkProgress(ScanProgress progress, double totalBytes)
+	{
+		private double _doneBytes;
+		private int _lastPercent = -1;
+		private string _status = "Scanning...";
+
+		public void SetStatus(string status)
+		{
+			_status = status;
+			_lastPercent = -1;
+			Report(0);
+		}
+
+		/// <summary>Counts a finished file.</summary>
+		public void Finish(double bytes)
+		{
+			_doneBytes += bytes;
+			Report(0);
+		}
+
+		/// <summary>Reports progress with <paramref name="extra" /> bytes of the current file done.</summary>
+		public void Report(double extra)
+		{
+			var percent = (int)Math.Min(100, 100 * (_doneBytes + extra) / totalBytes);
+			if (percent == _lastPercent) return;
+
+			_lastPercent = percent;
+			progress.Report(new Progress(percent, _status));
+		}
+	}
+
+	/// <summary>
+	///     Reports the current stage's progress, and overall progress as the weight of finished stages plus the
+	///     current stage's share of its weight.
+	/// </summary>
+	private sealed class ScanProgress(IProgress<Progress>? step, IProgress<Progress>? overall, double totalWeight)
+		: IProgress<Progress>
+	{
+		private double _done;
+		private double _percent;
+		private string? _text;
+		private double _weight;
+
+		public void Report(Progress value)
+		{
+			_percent = Math.Clamp(value.Percent, 0, 100);
+			_text = value.Text ?? _text;
+			step?.Report(new Progress(_percent, _text));
+			overall?.Report(new Progress(
+				totalWeight <= 0 ? 100 : 100 * (_done + _weight * _percent / 100) / totalWeight, _text));
+		}
+
+		/// <summary>Finishes the previous stage and starts one worth <paramref name="weight" />.</summary>
+		public void Begin(double weight, string? text = null)
+		{
+			_done += _weight;
+			_weight = weight;
+			_text = text ?? _text;
+			Report(new Progress(0, _text));
+		}
+
+		/// <summary>Changes the status text without moving the bars.</summary>
+		public void Text(string text) => Report(new Progress(_percent, text));
+	}
 }

@@ -118,7 +118,8 @@ public partial class TabScannerViewModel : ViewModelBase
 
 	[ObservableProperty] public partial string ResultsInfo { get; set; } = "Press Scan to look for problems.";
 	[ObservableProperty] public partial string StatusText { get; set; } = string.Empty;
-	[ObservableProperty] public partial double Progress { get; set; }
+	[ObservableProperty] public partial double ProgressStep { get; set; }
+	[ObservableProperty] public partial double ProgressOverall { get; set; }
 
 	public string GroupHeading => GroupByMod ? "Mods" : "Problems";
 
@@ -364,30 +365,40 @@ public partial class TabScannerViewModel : ViewModelBase
 	[RelayCommand(CanExecute = nameof(CanStartScan))]
 	private async Task StartScan()
 	{
-		await _session.RefreshAsync();
-		var game = _session.Game;
-		if (game == null) return;
-
-		var options = ScanOptions.FromSettings(Settings);
-		_scanCts = new CancellationTokenSource();
-		var token = _scanCts.Token;
 		IsNotProcessing = false;
 		_problems = [];
 		BuildGroups();
 		ResultsInfo = string.Empty;
-		Progress = 1;
-		StatusText = options.NeedsFileWalk ? "Building mod file index..." : "Scanning...";
+		ProgressStep = 0;
+		ProgressOverall = 0;
+		var options = ScanOptions.FromSettings(Settings);
+		StatusText = "Starting scan...";
 
-		Progress<Scanner.Progress> progress = new(p =>
+		Progress<Scanner.Progress> progressStep = new(p =>
 		{
-			StatusText = p.Text;
-			Progress = p.Percent;
+			ProgressStep = p.Percent;
+			StatusText = p.Text ?? string.Empty;
 		});
+		Progress<Scanner.Progress> progressOverall = new(p => ProgressOverall = p.Percent);
+
+		StatusText = "Refreshing...";
+		await _session.RefreshAsync();
+		var game = _session.Game;
+		if (game == null)
+		{
+			StatusText = string.Empty;
+			IsNotProcessing = true;
+			return;
+		}
+
+		_scanCts = new CancellationTokenSource();
+		var token = _scanCts.Token;
 
 		try
 		{
 			var computer = _session.Computer;
-			_problems = await Task.Run(() => Scanner.Scan(game, computer, options, progress, token), token);
+			_problems = await Task.Run(
+				() => Scanner.Scan(game, computer, options, progressStep, progressOverall, token), token);
 		}
 		catch (OperationCanceledException)
 		{
@@ -411,7 +422,8 @@ public partial class TabScannerViewModel : ViewModelBase
 		ResultsInfo = cancelled ? "Scan cancelled."
 			: _problems.Count == 0 ? "No problems found." : $"{_problems.Count} results";
 		StatusText = string.Empty;
-		Progress = 100;
+		ProgressStep = 100;
+		ProgressOverall = 100;
 		IsNotProcessing = true;
 	}
 }
