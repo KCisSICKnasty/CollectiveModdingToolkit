@@ -260,7 +260,7 @@ internal class ModOrganizer : ObservableObject, IModManager
 		GameName = string.IsNullOrEmpty(gameName) ? null : gameName;
 		// An instance for the game or any of its variants is fine; which one is for the variant detection to say.
 		if (GameName != null && !_profile.Definition.ManagerGameNames
-			    .Concat(GameCatalog.VariantsOf(_profile.Definition).SelectMany(v => v.ManagerGameNames ?? []))
+			    .Concat(GameCatalog.VariantsOf(_profile.Definition).SelectMany(static v => v.ManagerGameNames ?? []))
 			    .Contains(GameName, StringComparer.OrdinalIgnoreCase))
 		{
 			ErrorReporter.Current.Critical(message:
@@ -431,7 +431,7 @@ internal class ModOrganizer : ObservableObject, IModManager
 	private static string[] GetList(QSettingsIni ini, string key, string fallback) =>
 	[
 		.. (ini.GetStringList("Settings", key) ?? [fallback])
-		.Select(s => s.Trim().ToLowerInvariant())
-		.Where(s => s.Length != 0),
+		.Select(static s => s.Trim().ToLowerInvariant())
+		.Where(static s => s.Length != 0),
 	];
 }

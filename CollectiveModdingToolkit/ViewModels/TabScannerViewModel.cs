@@ -220,7 +220,7 @@ public partial class TabScannerViewModel : ViewModelBase
 		if (allIssues)
 		{
 			text.AppendLine($"## {SelectedGroup.Label}");
-			issues = Issues.Select(r => r.Problem);
+			issues = Issues.Select(static r => r.Problem);
 		}
 		else
 		{

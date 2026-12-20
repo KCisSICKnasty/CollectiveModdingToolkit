@@ -182,12 +182,12 @@ public sealed partial class AppSettings : ObservableObject
 					if (root.TryGetProperty("customInstalls", out var installs) &&
 					    installs.ValueKind == JsonValueKind.Array)
 						settings.CustomInstalls = installs.EnumerateArray()
-							.Where(e => e.ValueKind == JsonValueKind.Object)
-							.Select(e => (Game: TryReadString(e, "game", out var g) ? g : null,
+							.Where(static e => e.ValueKind == JsonValueKind.Object)
+							.Select(static e => (Game: TryReadString(e, "game", out var g) ? g : null,
 								Variant: TryReadString(e, "variant", out var v) ? v : null,
 								Path: TryReadString(e, "path", out var p) ? p : null))
-							.Where(c => c.Game != null && c.Path != null)
-							.Select(c => new CustomInstall(c.Game!, c.Variant, c.Path!))
+							.Where(static c => c.Game != null && c.Path != null)
+							.Select(static c => new CustomInstall(c.Game!, c.Variant, c.Path!))
 							.ToImmutableList();
 
 					if (TryReadBool(root, "checkForUpdates", out var checkUpdates))
@@ -259,18 +259,18 @@ public sealed partial class AppSettings : ObservableObject
 					if (root.TryGetProperty("scannerDisabledJunk", out var disabledJunk) &&
 					    disabledJunk.ValueKind == JsonValueKind.Array)
 						settings.ScanDisabledJunk = disabledJunk.EnumerateArray()
-							.Where(e => e.ValueKind == JsonValueKind.String && !string.IsNullOrEmpty(e.GetString()))
-							.Select(e => e.GetString()!)
+							.Where(static e => e.ValueKind == JsonValueKind.String && !string.IsNullOrEmpty(e.GetString()))
+							.Select(static e => e.GetString()!)
 							.ToImmutableHashSet();
 
 					if (root.TryGetProperty("scannerDisabledProblems", out var disabled) &&
 					    disabled.ValueKind == JsonValueKind.Array)
 						settings.ScanDisabledProblems = disabled.EnumerateArray()
-							.Where(e => e.ValueKind == JsonValueKind.String)
-							.Select(e => Enum.TryParse(e.GetString(), out ProblemType t) && Enum.IsDefined(t)
+							.Where(static e => e.ValueKind == JsonValueKind.String)
+							.Select(static e => Enum.TryParse(e.GetString(), out ProblemType t) && Enum.IsDefined(t)
 								? t
 								: ProblemType.Unknown)
-							.Where(t => t != ProblemType.Unknown)
+							.Where(static t => t != ProblemType.Unknown)
 							.ToImmutableHashSet();
 				}
 				else
@@ -360,12 +360,12 @@ public sealed partial class AppSettings : ObservableObject
 				writer.WriteBoolean("scannerDLC", ScanDLC);
 				writer.WriteBoolean("scannerCC", ScanCC);
 				writer.WriteStartArray("scannerDisabledProblems");
-				foreach (var type in ScanDisabledProblems.OrderBy(t => t.ToString(), StringComparer.Ordinal))
+				foreach (var type in ScanDisabledProblems.OrderBy(static t => t.ToString(), StringComparer.Ordinal))
 					writer.WriteStringValue(type.ToString());
 
 				writer.WriteEndArray();
 				writer.WriteStartArray("scannerDisabledJunk");
-				foreach (var pattern in ScanDisabledJunk.OrderBy(p => p, StringComparer.Ordinal))
+				foreach (var pattern in ScanDisabledJunk.OrderBy(static p => p, StringComparer.Ordinal))
 					writer.WriteStringValue(pattern);
 
 				writer.WriteEndArray();

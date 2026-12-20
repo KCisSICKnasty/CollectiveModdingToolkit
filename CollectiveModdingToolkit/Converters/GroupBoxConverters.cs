@@ -38,7 +38,7 @@ namespace CollectiveModdingToolkit.Converters;
 public static class GroupBoxConverters
 {
 	public static FuncMultiValueConverter<Rect?, CombinedGeometry> ConvertBoundsToOuterBorder { get; } =
-		new(rects =>
+		new(static rects =>
 		{
 			List<Rect> arr = [.. rects.Cast<Rect>()];
 			return arr.Count < 3
@@ -56,11 +56,11 @@ public static class GroupBoxConverters
 	///     properties.
 	/// </summary>
 	public static FuncValueConverter<Thickness?, Rect> ThicknessRectConverter { get; } =
-		new(thickness => thickness is { } thick
+		new(static thickness => thickness is { } thick
 			? new Rect(thick.Left, thick.Top, thick.Right - thick.Left, thick.Top - thick.Bottom)
 			: throw new InvalidCastException());
 
-	public static FuncValueConverter<OperatingSystem?, CornerRadius> OsBorderCornerRadius { get; } = new(osVersion =>
+	public static FuncValueConverter<OperatingSystem?, CornerRadius> OsBorderCornerRadius { get; } = new(static osVersion =>
 		new CornerRadius(osVersion?.Platform switch
 		{
 			PlatformID.Win32NT => osVersion.Version.Major switch
@@ -86,7 +86,7 @@ public static class GroupBoxConverters
 			_ => 0,
 		}));
 
-	public static FuncMultiValueConverter<object?, Thickness> ConvertDoublesToThickness { get; } = new(src =>
+	public static FuncMultiValueConverter<object?, Thickness> ConvertDoublesToThickness { get; } = new(static src =>
 	{
 		List<double> doubles = [];
 		foreach (var nd in src)
@@ -105,6 +105,6 @@ public static class GroupBoxConverters
 		};
 	});
 
-	public static FuncValueConverter<Rect?, double> BoundsToHeaderHeightDividedByTwo { get; } = new(rect =>
+	public static FuncValueConverter<Rect?, double> BoundsToHeaderHeightDividedByTwo { get; } = new(static rect =>
 		rect.HasValue ? rect.Value.Height / 2 : throw new InvalidCastException());
 }

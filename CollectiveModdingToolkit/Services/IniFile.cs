@@ -104,7 +104,7 @@ public sealed class IniFile : ISettingsFile
 	{
 		var issues = new List<SettingsIssue>();
 		var file = new IniFile(path, issues);
-		file.Parse([.. text.Split('\n').Select(l => l.TrimEnd('\r'))], issues);
+		file.Parse([.. text.Split('\n').Select(static l => l.TrimEnd('\r'))], issues);
 		return file;
 	}
 
@@ -131,7 +131,7 @@ public sealed class IniFile : ISettingsFile
 		}
 
 		var text = encoding.GetString(bytes, bomLength, bytes.Length - bomLength);
-		file.Parse([.. text.Split('\n').Select(l => l.TrimEnd('\r'))], issues);
+		file.Parse([.. text.Split('\n').Select(static l => l.TrimEnd('\r'))], issues);
 		return file;
 	}
 
@@ -175,7 +175,7 @@ public sealed class IniFile : ISettingsFile
 		if (layers.Count == 0) return null;
 		if (layers.Count == 1) return layers[0];
 
-		var merged = new IniFile(layers[0].Path, [.. layers.SelectMany(l => l._issues)], layers);
+		var merged = new IniFile(layers[0].Path, [.. layers.SelectMany(static l => l._issues)], layers);
 		foreach (var layer in layers)
 		foreach (var (section, keys) in layer._sections)
 		{
@@ -224,7 +224,7 @@ public sealed class IniFile : ISettingsFile
 			var invisible = FindInvisible(raw);
 			if (invisible.Count > 0)
 			{
-				var names = string.Join(", ", invisible.Select(c => $"U+{(int)c:X4}").Distinct());
+				var names = string.Join(", ", invisible.Select(static c => $"U+{(int)c:X4}").Distinct());
 				issues.Add(new SettingsIssue(Path, number, MakeVisible(raw),
 					$"Contains [bad]invisible characters ({names})[/bad]. The game skips or crashes on lines like this."));
 				continue;

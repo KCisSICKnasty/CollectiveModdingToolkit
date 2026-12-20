@@ -76,7 +76,7 @@ public partial class Computer : ObservableObject
 			// The adapter with the most video memory is the one to report: a laptop's integrated GPU is never the one games use.
 			GPU = adapters[0].Name;
 			VRAM = (int)Math.Round(adapters[0].DedicatedMemory / (double)(1L << 30));
-			GpuDetails = string.Join(Environment.NewLine, adapters.Select(a => a.DedicatedMemory > 0
+			GpuDetails = string.Join(Environment.NewLine, adapters.Select(static a => a.DedicatedMemory > 0
 				? $"{a.Name}: {Math.Round(a.DedicatedMemory / (double)(1L << 30))} GB"
 				: a.Name));
 		}

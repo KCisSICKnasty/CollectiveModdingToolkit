@@ -199,7 +199,7 @@ public sealed partial class GameSession : ObservableObject
 		lock (ComputerLock)
 		{
 			if (_sharedComputer is null || _sharedComputer.IsFaulted || _sharedComputer.IsCanceled)
-				_sharedComputer = Task.Run(() => new Computer());
+				_sharedComputer = Task.Run(static () => new Computer());
 			return _sharedComputer;
 		}
 	}

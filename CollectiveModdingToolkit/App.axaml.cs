@@ -47,7 +47,7 @@ public class App : Application
 
 			MainWindowViewModel viewModel = new();
 			desktop.MainWindow = new MainWindow { DataContext = viewModel };
-			desktop.Exit += (_, _) => DeleteTempFolder();
+			desktop.Exit += static (_, _) => DeleteTempFolder();
 		}
 
 		base.OnFrameworkInitializationCompleted();

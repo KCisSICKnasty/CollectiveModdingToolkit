@@ -31,7 +31,7 @@ public static class NoSelection
 
 	static NoSelection()
 	{
-		IsEnabledProperty.Changed.AddClassHandler<DataGrid>((grid, e) =>
+		IsEnabledProperty.Changed.AddClassHandler<DataGrid>(static (grid, e) =>
 		{
 			if (e.NewValue is true)
 				grid.SelectionChanged += Clear;

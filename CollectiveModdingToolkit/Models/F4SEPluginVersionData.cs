@@ -185,6 +185,6 @@ internal sealed class F4SEPluginVersionData
 		}
 
 		// The list is zero-terminated. Anything after the first zero is not part of it.
-		return CompatibleVersions.TakeWhile(v => v != 0).Contains(runtimeVersion);
+		return CompatibleVersions.TakeWhile(static v => v != 0).Contains(runtimeVersion);
 	}
 }

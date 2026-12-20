@@ -118,7 +118,7 @@ internal sealed partial class Vortex : ObservableObject, IModManager
 		}
 
 		_stagePaths.AddRange(_deployed.Values
-			.Select(f => Path.Combine(f.StagingPath, f.Source))
+			.Select(static f => Path.Combine(f.StagingPath, f.Source))
 			.Distinct(StringComparer.OrdinalIgnoreCase));
 	}
 

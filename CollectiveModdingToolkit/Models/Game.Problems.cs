@@ -144,7 +144,7 @@ public partial class Game
 			}
 
 		// Most serious first, keeping the order found within each severity.
-		List<ProblemInfo> sorted = [.. Problems.OrderByDescending(p => p.Severity)];
+		List<ProblemInfo> sorted = [.. Problems.OrderByDescending(static p => p.Severity)];
 		Problems.Clear();
 		foreach (var problem in sorted) Problems.Add(problem);
 	}

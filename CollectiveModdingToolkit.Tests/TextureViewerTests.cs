@@ -196,7 +196,7 @@ public sealed class TextureViewerTests : IDisposable
 		byte[] pixels = [.. Fill(16, 1), .. Fill(4, 2), .. Fill(1, 3)];
 		var image = TextureImage.Parse(Dx10Dds(28, 4, 4, 3, pixels));
 
-		Assert.Equal([(4, 4), (2, 2), (1, 1)], image.Levels.Select(l => (l.Width, l.Height)));
+		Assert.Equal([(4, 4), (2, 2), (1, 1)], image.Levels.Select(static l => (l.Width, l.Height)));
 		Assert.False(image.IsTruncated);
 		Assert.Equal(1, image.Decode(0).Rgba[0]);
 		Assert.Equal(2, image.Decode(1).Rgba[0]);
@@ -232,7 +232,7 @@ public sealed class TextureViewerTests : IDisposable
 
 	[Fact]
 	public void NotADdsIsRejected() =>
-		Assert.Throws<InvalidDataException>(() => TextureImage.Parse(new byte[200]));
+		Assert.Throws<InvalidDataException>(static () => TextureImage.Parse(new byte[200]));
 
 	[Fact]
 	public void LooseFilesAreRead()
@@ -337,7 +337,7 @@ public sealed class TextureViewerTests : IDisposable
 		using BinaryWriter writer = new(stream, Encoding.Latin1);
 		var recordSize = 24 + chunks.Length * 24;
 		var dataOffset = 24 + recordSize;
-		var nameOffset = dataOffset + chunks.Sum(c => c.Length);
+		var nameOffset = dataOffset + chunks.Sum(static c => c.Length);
 		writer.Write("BTDX"u8);
 		writer.Write(1u);
 		writer.Write("DX10"u8);

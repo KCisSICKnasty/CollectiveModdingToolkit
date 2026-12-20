@@ -143,8 +143,8 @@ public static partial class Scanner
 		"fallout4 - meshes.ba2",
 		"fallout4 - meshesextra.ba2", "fallout4 - misc.ba2", "fallout4 - nvflex.ba2", "fallout4 - shaders.ba2",
 		"fallout4 - sounds.ba2", "fallout4 - startup.ba2", "fallout4 - texturespatch.ba2", "fallout4 - voices.ba2",
-		.. Enumerable.Range(1, 9).Select(i => $"fallout4 - textures{i}.ba2"),
-		.. Enumerable.Range(1, 16).Select(i => $"dlcultrahighresolution - textures{i:00}.ba2"),
+		.. Enumerable.Range(1, 9).Select(static i => $"fallout4 - textures{i}.ba2"),
+		.. Enumerable.Range(1, 16).Select(static i => $"dlcultrahighresolution - textures{i:00}.ba2"),
 	];
 
 	/// <summary>Top-level Data folders whose loose .ini and .toml files are mod settings. Lowercase.</summary>
@@ -870,7 +870,7 @@ public static partial class Scanner
 		}
 
 		// Paths inside archives may use either slash.
-		var names = new HashSet<string>(files.Select(f => f.Path.Replace('/', '\\')), StringComparer.OrdinalIgnoreCase);
+		var names = new HashSet<string>(files.Select(static f => f.Path.Replace('/', '\\')), StringComparer.OrdinalIgnoreCase);
 		var reportedFolders = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 		foreach (var (index, file) in files.Index())
 		{
@@ -1263,8 +1263,8 @@ public static partial class Scanner
 
 		Collection<string> list =
 		[
-			.. modules.OrderByDescending(m => m.Count).ThenBy(m => m.Name, StringComparer.OrdinalIgnoreCase)
-				.Select(m => $"{m.Count,5}   {m.Name}{(m.Mod == null ? string.Empty : $"  ({m.Mod})")}"),
+			.. modules.OrderByDescending(static m => m.Count).ThenBy(static m => m.Name, StringComparer.OrdinalIgnoreCase)
+				.Select(static m => $"{m.Count,5}   {m.Name}{(m.Mod == null ? string.Empty : $"  ({m.Mod})")}"),
 		];
 
 		problems.Add(new ProblemInfo(

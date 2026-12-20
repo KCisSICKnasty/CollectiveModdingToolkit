@@ -471,7 +471,7 @@ public sealed partial class MaterialsViewModel : GameViewModelBase
 		var roots = new List<string>();
 		if (Session.Game is { } game) roots.AddRange([game.DataPath, .. game.Manager.StagePaths]);
 
-		foreach (var root in roots.Where(r => r.Length > 0))
+		foreach (var root in roots.Where(static r => r.Length > 0))
 		{
 			var prefix = Path.GetFullPath(root).TrimEnd('\\', '/') + Path.DirectorySeparatorChar;
 			if (full.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) return full[prefix.Length..];

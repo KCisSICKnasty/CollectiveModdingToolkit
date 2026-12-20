@@ -111,7 +111,7 @@ public static class VariantDetector
 		try
 		{
 			return File.Exists(path)
-				? [.. File.ReadAllLines(path).Select(l => l.Trim()).Where(l => l.Length > 0)]
+				? [.. File.ReadAllLines(path).Select(static l => l.Trim()).Where(static l => l.Length > 0)]
 				: [];
 		}
 		catch (Exception e) when (e is IOException or UnauthorizedAccessException)

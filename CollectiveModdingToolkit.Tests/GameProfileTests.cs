@@ -68,7 +68,7 @@ public class GameProfileTests
 
 	[Fact]
 	public void VariantMustMatchItsParent() =>
-		Assert.Throws<ArgumentException>(() =>
+		Assert.Throws<ArgumentException>(static () =>
 			new GameProfile(LoadFallout4(), new VariantDefinition("x", "X", "skyrimse")));
 
 	[Fact]

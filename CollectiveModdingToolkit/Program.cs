@@ -34,8 +34,8 @@ internal static class Program
 		Log.Level = AppSettings.Load().LogLevel;
 
 		AppDomain.CurrentDomain.UnhandledException +=
-			(_, e) => Log.Error("Unhandled exception", e.ExceptionObject as Exception);
-		TaskScheduler.UnobservedTaskException += (_, e) =>
+			static (_, e) => Log.Error("Unhandled exception", e.ExceptionObject as Exception);
+		TaskScheduler.UnobservedTaskException += static (_, e) =>
 		{
 			Log.Error("Unobserved task exception", e.Exception);
 			e.SetObserved();

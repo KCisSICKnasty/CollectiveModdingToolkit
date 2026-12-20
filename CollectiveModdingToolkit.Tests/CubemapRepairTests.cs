@@ -72,7 +72,7 @@ public sealed class CubemapRepairTests : IDisposable
 		Assert.False(TextureChecker.IsDamagedCubemap(Read(path), new FileInfo(path).Length));
 		Assert.DoesNotContain(
 			TextureChecker.Check(Read(path), @"textures\cubemaps\good_cubemap_e.dds", new FileInfo(path).Length),
-			i => i.Fix != null);
+			static i => i.Fix != null);
 	}
 
 	[Fact]
@@ -145,7 +145,7 @@ public sealed class CubemapRepairTests : IDisposable
 	public void MissingArchiveFlagIsReportedAndFixed()
 	{
 		var path = CopyArchive("flag_missing.ba2");
-		var issue = Assert.Single(CheckArchived(path), i => i.Fix == SolutionType.FixCubemapFlag);
+		var issue = Assert.Single(CheckArchived(path), static i => i.Fix == SolutionType.FixCubemapFlag);
 		Assert.Equal(ProblemType.TextureCubemap, issue.Type);
 
 		var entry = Ba2Reader.Read(path).Single();
@@ -161,7 +161,7 @@ public sealed class CubemapRepairTests : IDisposable
 	public void GoodArchiveIsLeftAlone()
 	{
 		var path = CopyArchive("good_cubemap.ba2");
-		Assert.DoesNotContain(CheckArchived(path), i => i.Fix != null);
+		Assert.DoesNotContain(CheckArchived(path), static i => i.Fix != null);
 		Assert.False(TextureRepair.SetArchiveCubemapFlag(path, Ba2Reader.Read(path).Single().Path));
 		Assert.False(File.Exists(path + ".bak"));
 	}
@@ -170,7 +170,7 @@ public sealed class CubemapRepairTests : IDisposable
 	public void Archive2ArchiveWithLostFacesIsNotFixable()
 	{
 		var path = CopyArchive("archive2_lost_faces.ba2");
-		Assert.DoesNotContain(CheckArchived(path), i => i.Fix != null);
+		Assert.DoesNotContain(CheckArchived(path), static i => i.Fix != null);
 		Assert.False(TextureRepair.SetArchiveCubemapFlag(path, Ba2Reader.Read(path).Single().Path));
 		Assert.Equal(File.ReadAllBytes(Fixture("archive2_lost_faces.ba2")), File.ReadAllBytes(path));
 	}

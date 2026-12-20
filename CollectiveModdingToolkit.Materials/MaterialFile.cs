@@ -67,7 +67,7 @@ public abstract class MaterialFile
 	public const uint MaxFallout4Version = 2;
 
 	private static readonly string[] AlphaBlendOptions =
-		[.. Enum.GetNames<AlphaBlendMode>().Where(n => n != nameof(AlphaBlendMode.Custom))];
+		[.. Enum.GetNames<AlphaBlendMode>().Where(static n => n != nameof(AlphaBlendMode.Custom))];
 
 	private static readonly (AlphaBlendMode Mode, byte A, uint B, uint C)[] BlendValues =
 	[
@@ -162,42 +162,42 @@ public abstract class MaterialFile
 		var m = CommonBuilder("Mask Writes");
 		List<MaterialField> fields =
 		[
-			t.Bool("Tile U", "bTileU", f => f.TileU, (f, v) => f.TileU = v),
-			t.Bool("Tile V", "bTileV", f => f.TileV, (f, v) => f.TileV = v),
-			t.Float("Offset U", "fUOffset", f => f.UOffset, (f, v) => f.UOffset = v),
-			t.Float("Offset V", "fVOffset", f => f.VOffset, (f, v) => f.VOffset = v),
-			t.Float("Scale U", "fUScale", f => f.UScale, (f, v) => f.UScale = v),
-			t.Float("Scale V", "fVScale", f => f.VScale, (f, v) => f.VScale = v),
+			t.Bool("Tile U", "bTileU", static f => f.TileU, static (f, v) => f.TileU = v),
+			t.Bool("Tile V", "bTileV", static f => f.TileV, static (f, v) => f.TileV = v),
+			t.Float("Offset U", "fUOffset", static f => f.UOffset, static (f, v) => f.UOffset = v),
+			t.Float("Offset V", "fVOffset", static f => f.VOffset, static (f, v) => f.VOffset = v),
+			t.Float("Scale U", "fUScale", static f => f.UScale, static (f, v) => f.UScale = v),
+			t.Float("Scale V", "fVScale", static f => f.VScale, static (f, v) => f.VScale = v),
 
-			a.Float("Alpha", "fAlpha", f => f.Alpha, (f, v) => f.Alpha = v),
-			a.Enum("Alpha Blend Mode", "eAlphaBlendMode", AlphaBlendOptions, f => f.AlphaBlendMode.ToString(),
-				(f, v) => f.AlphaBlendMode = ParseBlendMode(v, f.AlphaBlendMode)),
-			a.Byte("Alpha Test Reference", "fAlphaTestRef", f => f.AlphaTestRef, (f, v) => f.AlphaTestRef = v),
-			a.Bool("Alpha Test", "bAlphaTest", f => f.AlphaTest, (f, v) => f.AlphaTest = v),
+			a.Float("Alpha", "fAlpha", static f => f.Alpha, static (f, v) => f.Alpha = v),
+			a.Enum("Alpha Blend Mode", "eAlphaBlendMode", AlphaBlendOptions, static f => f.AlphaBlendMode.ToString(),
+				static (f, v) => f.AlphaBlendMode = ParseBlendMode(v, f.AlphaBlendMode)),
+			a.Byte("Alpha Test Reference", "fAlphaTestRef", static f => f.AlphaTestRef, static (f, v) => f.AlphaTestRef = v),
+			a.Bool("Alpha Test", "bAlphaTest", static f => f.AlphaTest, static (f, v) => f.AlphaTest = v),
 
-			r.Bool("Z-Buffer Write", "bZBufferWrite", f => f.ZBufferWrite, (f, v) => f.ZBufferWrite = v),
-			r.Bool("Z-Buffer Test", "bZBufferTest", f => f.ZBufferTest, (f, v) => f.ZBufferTest = v),
-			r.Bool("Screen Space Reflections", "bScreenSpaceReflections", f => f.ScreenSpaceReflections,
-				(f, v) => f.ScreenSpaceReflections = v),
+			r.Bool("Z-Buffer Write", "bZBufferWrite", static f => f.ZBufferWrite, static (f, v) => f.ZBufferWrite = v),
+			r.Bool("Z-Buffer Test", "bZBufferTest", static f => f.ZBufferTest, static (f, v) => f.ZBufferTest = v),
+			r.Bool("Screen Space Reflections", "bScreenSpaceReflections", static f => f.ScreenSpaceReflections,
+				static (f, v) => f.ScreenSpaceReflections = v),
 			r.Bool("Wetness Control SSR", "bWetnessControl_ScreenSpaceReflections",
-				f => f.WetnessControlScreenSpaceReflections, (f, v) => f.WetnessControlScreenSpaceReflections = v),
-			r.Bool("Decal", "bDecal", f => f.Decal, (f, v) => f.Decal = v),
-			r.Bool("Two-Sided", "bTwoSided", f => f.TwoSided, (f, v) => f.TwoSided = v),
-			r.Bool("Decal No Fade", "bDecalNoFade", f => f.DecalNoFade, (f, v) => f.DecalNoFade = v),
-			r.Bool("Non-Occluder", "bNonOccluder", f => f.NonOccluder, (f, v) => f.NonOccluder = v),
-			r.Bool("Depth Bias", "bDepthBias", f => f.DepthBias, (f, v) => f.DepthBias = v, 10),
-			r.Bool("Grayscale to Palette Color", "bGrayscaleToPaletteColor", f => f.GrayscaleToPaletteColor,
-				(f, v) => f.GrayscaleToPaletteColor = v),
+				static f => f.WetnessControlScreenSpaceReflections, static (f, v) => f.WetnessControlScreenSpaceReflections = v),
+			r.Bool("Decal", "bDecal", static f => f.Decal, static (f, v) => f.Decal = v),
+			r.Bool("Two-Sided", "bTwoSided", static f => f.TwoSided, static (f, v) => f.TwoSided = v),
+			r.Bool("Decal No Fade", "bDecalNoFade", static f => f.DecalNoFade, static (f, v) => f.DecalNoFade = v),
+			r.Bool("Non-Occluder", "bNonOccluder", static f => f.NonOccluder, static (f, v) => f.NonOccluder = v),
+			r.Bool("Depth Bias", "bDepthBias", static f => f.DepthBias, static (f, v) => f.DepthBias = v, 10),
+			r.Bool("Grayscale to Palette Color", "bGrayscaleToPaletteColor", static f => f.GrayscaleToPaletteColor,
+				static (f, v) => f.GrayscaleToPaletteColor = v),
 
-			rf.Bool("Refraction", "bRefraction", f => f.Refraction, (f, v) => f.Refraction = v),
-			rf.Bool("Refraction Falloff", "fRefractionFalloff", f => f.RefractionFalloff,
-				(f, v) => f.RefractionFalloff = v),
-			rf.Float("Refraction Power", "fRefractionPower", f => f.RefractionPower, (f, v) => f.RefractionPower = v),
+			rf.Bool("Refraction", "bRefraction", static f => f.Refraction, static (f, v) => f.Refraction = v),
+			rf.Bool("Refraction Falloff", "fRefractionFalloff", static f => f.RefractionFalloff,
+				static (f, v) => f.RefractionFalloff = v),
+			rf.Float("Refraction Power", "fRefractionPower", static f => f.RefractionPower, static (f, v) => f.RefractionPower = v),
 
-			e.Bool("Environment Mapping", "bEnvironmentMapping", f => f.EnvironmentMapping,
-				(f, v) => f.EnvironmentMapping = v, 0, 9),
-			e.Float("Mask Scale", "fEnvironmentMappingMaskScale", f => f.EnvironmentMappingMaskScale,
-				(f, v) => f.EnvironmentMappingMaskScale = v, 0, 9),
+			e.Bool("Environment Mapping", "bEnvironmentMapping", static f => f.EnvironmentMapping,
+				static (f, v) => f.EnvironmentMapping = v, 0, 9),
+			e.Float("Mask Scale", "fEnvironmentMappingMaskScale", static f => f.EnvironmentMappingMaskScale,
+				static (f, v) => f.EnvironmentMappingMaskScale = v, 0, 9),
 
 			Mask(m, "Albedo", "bWriteMaskAlbedo", MaskWriteFlags.Albedo),
 			Mask(m, "Normal", "bWriteMaskNormal", MaskWriteFlags.Normal),

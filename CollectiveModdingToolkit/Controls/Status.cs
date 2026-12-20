@@ -16,7 +16,7 @@ public static class Status
 
 	static Status()
 	{
-		LevelProperty.Changed.AddClassHandler<Control>((c, e) =>
+		LevelProperty.Changed.AddClassHandler<Control>(static (c, e) =>
 		{
 			foreach (var level in Enum.GetValues<StatusLevel>()) c.Classes.Remove(level.ToString());
 

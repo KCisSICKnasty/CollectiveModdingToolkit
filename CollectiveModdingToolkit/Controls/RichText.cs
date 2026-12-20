@@ -50,7 +50,7 @@ public static class RichText
 		AvaloniaProperty.RegisterAttached<AvaloniaObject, AvaloniaObject, string?>("Markup");
 
 	static RichText() =>
-		MarkupProperty.Changed.AddClassHandler<AvaloniaObject>((o, e) => Apply(o, e.NewValue as string));
+		MarkupProperty.Changed.AddClassHandler<AvaloniaObject>(static (o, e) => Apply(o, e.NewValue as string));
 
 	public static string? GetMarkup(AvaloniaObject t) => t.GetValue(MarkupProperty);
 

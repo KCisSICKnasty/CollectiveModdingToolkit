@@ -38,7 +38,7 @@ public readonly record struct MaterialColor(float R, float G, float B)
 		if (text == null) return null;
 
 		var hex = text.Trim().TrimStart('#');
-		if (hex.Length == 3) hex = string.Concat(hex.Select(c => new string(c, 2)));
+		if (hex.Length == 3) hex = string.Concat(hex.Select(static c => new string(c, 2)));
 
 		if (hex.Length != 6 ||
 		    !uint.TryParse(hex, NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out var v))

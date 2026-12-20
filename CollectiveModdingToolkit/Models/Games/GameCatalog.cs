@@ -40,10 +40,10 @@ public static class GameCatalog
 	private static readonly string[] VariantFiles = ["variants/fallout4-london.json"];
 
 	private static readonly Lazy<IReadOnlyList<GameDefinition>> LazyGames =
-		new(() => Load(GameFiles, AppJsonContext.Default.GameDefinition));
+		new(static () => Load(GameFiles, AppJsonContext.Default.GameDefinition));
 
 	private static readonly Lazy<IReadOnlyList<VariantDefinition>> LazyVariants =
-		new(() => Load(VariantFiles, AppJsonContext.Default.VariantDefinition));
+		new(static () => Load(VariantFiles, AppJsonContext.Default.VariantDefinition));
 
 	public static IReadOnlyList<GameDefinition> Games => LazyGames.Value;
 	public static IReadOnlyList<VariantDefinition> Variants => LazyVariants.Value;

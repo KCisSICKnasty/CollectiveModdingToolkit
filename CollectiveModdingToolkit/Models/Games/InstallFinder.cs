@@ -136,8 +136,8 @@ public static partial class InstallFinder
 		var librariesFile = Path.Combine(steamRoot, "steamapps", "libraryfolders.vdf");
 		if (TryReadText(librariesFile, out var text))
 			libraries.AddRange(VdfPairRegex().Matches(text)
-				.Where(m => m.Groups["key"].Value == "path")
-				.Select(m => m.Groups["value"].Value.Replace(@"\\", @"\")));
+				.Where(static m => m.Groups["key"].Value == "path")
+				.Select(static m => m.Groups["value"].Value.Replace(@"\\", @"\")));
 
 		foreach (var library in libraries)
 		{
@@ -145,7 +145,7 @@ public static partial class InstallFinder
 			if (!TryReadText(manifest, out var manifestText)) continue;
 
 			var installDir = VdfPairRegex().Matches(manifestText)
-				.FirstOrDefault(m => m.Groups["key"].Value == "installdir")?.Groups["value"].Value;
+				.FirstOrDefault(static m => m.Groups["key"].Value == "installdir")?.Groups["value"].Value;
 			if (!string.IsNullOrEmpty(installDir))
 				yield return Path.Combine(library, "steamapps", "common", installDir);
 		}
@@ -196,7 +196,7 @@ public static partial class InstallFinder
 
 	private static IEnumerable<string> FindXbox(GameDefinition game)
 	{
-		foreach (var drive in DriveInfo.GetDrives().Where(d => d is { DriveType: DriveType.Fixed, IsReady: true }))
+		foreach (var drive in DriveInfo.GetDrives().Where(static d => d is { DriveType: DriveType.Fixed, IsReady: true }))
 		{
 			var root = Path.Combine(drive.RootDirectory.FullName, GetXboxFolderName(drive.RootDirectory.FullName));
 			if (!Directory.Exists(root)) continue;

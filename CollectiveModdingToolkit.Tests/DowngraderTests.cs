@@ -151,7 +151,7 @@ public sealed class DowngraderTests : IDisposable
 		Assert.Equal(new DowngradeResult(0, 1, 0), result);
 		Assert.Equal(_data[Edition.NextGen], await File.ReadAllBytesAsync(ExePath));
 		Assert.Equal([ExePath], Directory.GetFiles(_game));
-		Assert.Contains(log, m => m.Kind == MessageKind.Bad);
+		Assert.Contains(log, static m => m.Kind == MessageKind.Bad);
 	}
 
 	[Fact]

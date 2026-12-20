@@ -104,7 +104,7 @@ public sealed class VariantDetectionTests : IDisposable
 		Assert.Equal("fallout4", game.Id);
 		Assert.Equal("fallout4-london", variant?.Id);
 		Assert.Null(GameCatalog.Resolve("Fallout 4").Variant);
-		Assert.Equal(["fallout4-london"], GameCatalog.VariantsOf(game).Select(v => v.Id));
+		Assert.Equal(["fallout4-london"], GameCatalog.VariantsOf(game).Select(static v => v.Id));
 	}
 
 	private sealed class FakeManager(string gamePath) : IModManager

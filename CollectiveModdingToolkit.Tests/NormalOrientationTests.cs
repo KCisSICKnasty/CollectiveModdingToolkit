@@ -129,19 +129,19 @@ public class NormalOrientationTests
 
 	[Fact]
 	public void CheckerWarnsAboutSwappedNormals() =>
-		Assert.Contains(Check(BakeNormalMap(true)), s => s.Contains("may be swapped"));
+		Assert.Contains(Check(BakeNormalMap(true)), static s => s.Contains("may be swapped"));
 
 	[Fact]
 	public void CheckerIgnoresConsistentNormals() =>
-		Assert.DoesNotContain(Check(BakeNormalMap(false)), s => s.Contains("swapped"));
+		Assert.DoesNotContain(Check(BakeNormalMap(false)), static s => s.Contains("swapped"));
 
 	[Fact]
 	public void CheckerSkipsWithoutPixelData() =>
-		Assert.DoesNotContain(Check(BakeNormalMap(true), readable: false), s => s.Contains("swapped"));
+		Assert.DoesNotContain(Check(BakeNormalMap(true), readable: false), static s => s.Contains("swapped"));
 
 	[Fact]
 	public void CheckerOnlyLooksAtNormalMaps() =>
-		Assert.DoesNotContain(Check(BakeNormalMap(true), @"textures\a\test_s.dds"), s => s.Contains("swapped"));
+		Assert.DoesNotContain(Check(BakeNormalMap(true), @"textures\a\test_s.dds"), static s => s.Contains("swapped"));
 
 	[Fact]
 	public void PicksTheLargestMipThatIsSmallEnough()
@@ -179,6 +179,6 @@ public class NormalOrientationTests
 			TextureSlotRules.EvaluateByName(@"textures\a\x_n.dds", alpha));
 		Assert.DoesNotContain(TextureProblemKind.MissingAlpha,
 			TextureSlotRules.Evaluate(TextureSlotKind.Diffuse, @"textures\a\x_d.dds", alpha, true)
-				.ConvertAll(p => p.Kind));
+				.ConvertAll(static p => p.Kind));
 	}
 }

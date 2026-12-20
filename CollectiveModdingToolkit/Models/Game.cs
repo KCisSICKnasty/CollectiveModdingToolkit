@@ -98,7 +98,7 @@ public partial class Game : ObservableObject
 			GetDllInfo();
 		}
 
-		Dlls = [.. DllsWinning.Values.OrderBy(x => x.Name, StringComparer.OrdinalIgnoreCase)];
+		Dlls = [.. DllsWinning.Values.OrderBy(static x => x.Name, StringComparer.OrdinalIgnoreCase)];
 		if (!hasData)
 			F4SEMessage = "The game's Data folder was not found.";
 		else if (F4SEMessage == null && Dlls.Count == 0)

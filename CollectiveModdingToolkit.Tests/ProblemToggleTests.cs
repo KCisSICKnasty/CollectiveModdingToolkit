@@ -11,9 +11,9 @@ public class ProblemToggleTests
 	[Fact]
 	public void EveryProblemTypeHasExactlyOneHome()
 	{
-		var toggled = new SettingsViewModel().AllProblemToggles.Select(t => t.Type).ToList();
+		var toggled = new SettingsViewModel().AllProblemToggles.Select(static t => t.Type).ToList();
 
-		Assert.Empty(toggled.GroupBy(t => t).Where(g => g.Count() > 1).Select(g => g.Key));
+		Assert.Empty(toggled.GroupBy(static t => t).Where(static g => g.Count() > 1).Select(static g => g.Key));
 		Assert.DoesNotContain(toggled, SettingsViewModel.NotToggleable.Contains);
 
 		var missing = Enum.GetValues<ProblemType>()

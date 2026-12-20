@@ -50,7 +50,7 @@ internal static class F4SEScripts
 	private static FrozenDictionary<string, FrozenDictionary<string, string>> Build()
 	{
 		var raw = Raw();
-		return raw.ToFrozenDictionary(p => p.Key, p => p.Value.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase),
+		return raw.ToFrozenDictionary(static p => p.Key, static p => p.Value.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase),
 			StringComparer.OrdinalIgnoreCase);
 	}
 
