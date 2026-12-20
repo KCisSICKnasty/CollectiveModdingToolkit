@@ -55,12 +55,12 @@ public sealed record ScanOptions(
 	ImmutableHashSet<ProblemType> DisabledProblems,
 	ImmutableHashSet<string> DisabledJunk)
 {
-	/// <summary>True if any option needs the Data folder walked. Overview Issues and Race Subgraphs don't.</summary>
+	/// <summary>True if any option needs the Data folder walked. Overview Issues and Module Issues don't.</summary>
 	public bool NeedsFileWalk =>
 		WrongFormat || LoosePrevis || JunkFiles || ProblemOverrides || TextureIssues || MaterialIssues ||
 		BestPractices || ModSettings || BadModFiles;
 
-	public bool Any => OverviewIssues || NeedsFileWalk || RaceSubgraphs || ModuleIssues || GameSettings;
+	public bool Any => OverviewIssues || NeedsFileWalk || ModuleIssues || GameSettings;
 
 	public static ScanOptions FromSettings(AppSettings s) =>
 		new(
@@ -77,8 +77,7 @@ public static partial class Scanner
 
 	public const string InfoRaceSubgraphs =
 		"Counts race animation subgraph records (RACE \\ SADD).\n"
-		+ "Depending on your PC, adding too many of these may result in stutter when loading Cells.\n"
-		+ "This issue needs more investigation as this may be mere correlation and not causation.";
+		+ "Depending on your PC, adding too many of these may result in stutter when loading Cells.";
 
 	private const string SummaryPrevis =
 		"Loose previs files should be archived so they only win conflicts according to their plugin's load order.\n"
@@ -313,10 +312,17 @@ public static partial class Scanner
 
 		using var context = ModuleCheckContext.Create(game, token);
 
+		List<(int Count, string Name, string? Mod)> raceModules = [];
 		var moduleCount = Math.Max(1, game.ModulesLoadOrder.Count());
 		foreach (var (moduleIndex, name) in game.ModulesLoadOrder.Index())
 		{
 			token.ThrowIfCancellationRequested();
+
+			if (options.RaceSubgraphs && context.TryGetMod(name, out var raceMod))
+			{
+				var count = raceMod.Races.Count(static r => !r.SubgraphAdditiveRace.IsNull);
+				if (count > 0) raceModules.Add((count, name, game.ModulesWinning[name].Origin?.DisplayName));
+			}
 
 			if (!options.BaseGame && game.Profile.IsBaseGameName(name)) continue;
 			if (!options.DLC && game.Profile.IsDLCName(name)) continue;
@@ -354,18 +360,13 @@ public static partial class Scanner
 						issue.Solution,
 						itemList: issue.Items == null ? null : [.. issue.Items]));
 		}
+
+		if (options.RaceSubgraphs) ReportRaceSubgraphs(raceModules, problems);
 	}
 
 	private static void ScanFiles(Game game, ScanOptions options, List<ProblemInfo> problems,
 		ScanProgress progress, double walkWeight, CancellationToken token)
 	{
-		if (options.RaceSubgraphs)
-		{
-			progress.Begin(1, "Counting race subgraph records...");
-			ScanRaceSubgraphs(game, problems, token);
-			progress.Report(new Progress(100));
-		}
-
 		if (options.ModuleIssues)
 		{
 			progress.Begin(1);
@@ -870,7 +871,8 @@ public static partial class Scanner
 		}
 
 		// Paths inside archives may use either slash.
-		var names = new HashSet<string>(files.Select(static f => f.Path.Replace('/', '\\')), StringComparer.OrdinalIgnoreCase);
+		var names = new HashSet<string>(files.Select(static f => f.Path.Replace('/', '\\')),
+			StringComparer.OrdinalIgnoreCase);
 		var reportedFolders = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 		foreach (var (index, file) in files.Index())
 		{
@@ -1231,39 +1233,16 @@ public static partial class Scanner
 			solutionType) { Title = innerFolder });
 	}
 
-	private static void ScanRaceSubgraphs(Game game, List<ProblemInfo> problems, CancellationToken token)
+	private static void ReportRaceSubgraphs(List<(int Count, string Name, string? Mod)> modules,
+		List<ProblemInfo> problems)
 	{
-		// TODO: Determine whether overrides matter and ignore them if not.
-
-		byte[] pattern = [.. "\0SADD"u8];
-		List<(int Count, string Name, string? Mod)> modules = [];
-		var total = 0;
-
-		foreach (var name in game.ModulesEnabled)
-		{
-			token.ThrowIfCancellationRequested();
-			if (!game.ModulesWinning.TryGetValue(name, out var module)) continue;
-
-			int count;
-			try
-			{
-				count = Count(module.RealPath, pattern, token);
-			}
-			catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-			{
-				continue;
-			}
-
-			if (count <= 0) continue;
-			modules.Add((count, name, module.Origin?.DisplayName));
-			total += count;
-		}
-
+		var total = modules.Sum(static m => m.Count);
 		if (total <= RaceSubgraphThreshold) return;
 
 		Collection<string> list =
 		[
-			.. modules.OrderByDescending(static m => m.Count).ThenBy(static m => m.Name, StringComparer.OrdinalIgnoreCase)
+			.. modules.OrderByDescending(static m => m.Count)
+				.ThenBy(static m => m.Name, StringComparer.OrdinalIgnoreCase)
 				.Select(static m => $"{m.Count,5}   {m.Name}{(m.Mod == null ? string.Empty : $"  ({m.Mod})")}"),
 		];
 
@@ -1272,39 +1251,13 @@ public static partial class Scanner
 			Severity.NoImpact,
 			InfoRaceSubgraphs,
 			solution:
-			"IF you are experiencing stutter when moving between cells, removing some of these mods could alleviate performance issues.\nMerging them may also reduce stutter.",
-			itemList: list) { Title = $"{total} SADD Records from {modules.Count} modules" });
-	}
-
-	/// <summary>Counts non-overlapping occurrences of <paramref name="pattern" /> in a file, without loading it all.</summary>
-	private static int Count(string path, byte[] pattern, CancellationToken token)
-	{
-		using FileStream stream = new(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite, 81920);
-		var buffer = new byte[1 << 20];
-		var keep = pattern.Length - 1;
-		var count = 0;
-		var filled = 0;
-		int read;
-		while ((read = stream.Read(buffer, filled, buffer.Length - filled)) > 0)
+			"If you experience stutter moving between cells, using Zzyxzz's [accent]Smooth Cell Loading[/accent] may help.",
+			solutionType: SolutionType.DownloadMod,
+			itemList: list,
+			url: "https://www.nexusmods.com/fallout4/mods/107810")
 		{
-			token.ThrowIfCancellationRequested();
-			var length = filled + read;
-			ReadOnlySpan<byte> span = buffer.AsSpan(0, length);
-			var start = 0;
-			int index;
-			while ((index = span[start..].IndexOf(pattern)) >= 0)
-			{
-				count++;
-				start += index + pattern.Length;
-			}
-
-			// Carry over the tail that could be the start of a match split across reads. Skip bytes already counted.
-			var tail = Math.Min(keep, length - start);
-			Buffer.BlockCopy(buffer, length - tail, buffer, 0, tail);
-			filled = tail;
-		}
-
-		return count;
+			Title = $"{total} Additive Race Subgraph Records from {modules.Count} modules",
+		});
 	}
 
 	private enum ArchiveOrigin

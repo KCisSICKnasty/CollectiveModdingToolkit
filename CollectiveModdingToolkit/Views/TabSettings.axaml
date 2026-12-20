@@ -289,10 +289,6 @@ along with this program; if not, see <https://www.gnu.org/licenses/>.
 							<ctrl:SettingOption Header="Junk Files"
 							                    IsChecked="{Binding Settings.ScanJunkFiles}"
 							                    Description="Report junk files such as desktop.ini and Thumbs.db, and leftover fomod folders." />
-
-							<ctrl:SettingOption Header="Race Subgraphs"
-							                    IsChecked="{Binding Settings.ScanRaceSubgraphs}"
-							                    Description="Speculative. Counts race animation subgraph records (RACE \ SADD). Adding too many may cause stutter when loading Cells. Base game count: 37. Warning threshold: 100." />
 						</StackPanel>
 					</ctrl:GroupBox>
 				</StackPanel>
@@ -382,6 +378,12 @@ along with this program; if not, see <https://www.gnu.org/licenses/>.
 					<ctrl:SettingOption Header="Module Issues"
 					                    IsChecked="{Binding Settings.ScanModuleIssues}"
 					                    Description="Check modules (.esm/.esl/.esp) for issues, both in terms of structure and content." />
+
+					<ctrl:SettingOption Header="Race Subgraphs"
+					                    Margin="20,0,0,0"
+					                    IsEnabled="{Binding Settings.ScanModuleIssues}"
+					                    IsChecked="{Binding Settings.ScanRaceSubgraphs}"
+					                    Description="Speculative. Counts race animation subgraph records (RACE \ SADD) in each module. Adding too many may cause stutter when loading Cells. Base game count: 37. Warning threshold: 100." />
 
 					<TextBlock Classes="Small"
 					           Margin="0,6,0,0"
@@ -505,11 +507,6 @@ along with this program; if not, see <https://www.gnu.org/licenses/>.
 					<ctrl:SettingOption Header="Loose Previs"
 					                    IsChecked="{Binding Settings.ScanLoosePrevis}"
 					                    Description="Report loose Data/Vis/ and Data/Meshes/Precombined/ folders." />
-
-					<ctrl:SettingOption Header="Race Subgraphs"
-					                    IsChecked="{Binding Settings.ScanRaceSubgraphs}"
-					                    Description="Speculative. Counts race animation subgraph records (RACE \ SADD). Adding too many may cause stutter when loading Cells. Base game count: 37. Warning threshold: 100." />
-
 
 					<TextBlock Classes="Small"
 					           Margin="0,6,0,0"
