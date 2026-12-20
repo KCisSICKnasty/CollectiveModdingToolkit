@@ -58,7 +58,7 @@ public sealed record ScanOptions(
 	/// <summary>True if any option needs the Data folder walked. Overview Issues and Module Issues don't.</summary>
 	public bool NeedsFileWalk =>
 		WrongFormat || LoosePrevis || JunkFiles || ProblemOverrides || TextureIssues || MaterialIssues ||
-		BestPractices || ModSettings || BadModFiles;
+		ModSettings || BadModFiles;
 
 	public bool Any => OverviewIssues || NeedsFileWalk || ModuleIssues || GameSettings;
 
