@@ -148,6 +148,13 @@ public sealed class ModuleCheckContext : IDisposable
 		return slots;
 	}
 
+	/// <summary>Resolves a link to an NPC. Fails for unresolvable links and non-NPC targets, such as leveled NPCs.</summary>
+	public bool TryResolveNpc(IFormLinkGetter link, out INpcGetter npc)
+	{
+		npc = null!;
+		return !link.IsNull && link.TryResolve(LinkCache, out npc!);
+	}
+
 	/// <summary>EditorID of a record, cached because the same few records are resolved thousands of times.</summary>
 	public string? GetEditorId<T>(IFormLinkGetter<T> link) where T : class, IFallout4MajorRecordGetter
 	{
@@ -175,45 +182,31 @@ public static class ModuleChecker
 		" [accent]Resaving the file[/accent] with [accent]Creation Kit[/accent] [i]might[/i] repair it.";
 
 	private const string InvalidWorkshopObjectSummary =
-		"This module adds workshop objects which are [warning]not properly set up[/warning], and [bad]will not function as intended[/bad].";
+		"This module adds workshop objects which are [warning]not properly set up[/warning], and [bad]will not function as intended[/bad]. These objects have [bad]no script linking the WorkshopParent quest[/bad].";
 
-	/// <summary>Editor IDs of workshop rating actor values, beyond those starting with "WorkshopRating".</summary>
+	/// <summary>Editor IDs of workshop rating actor values, beyond those containing "WorkshopRating".</summary>
 	private static readonly HashSet<string> WorkshopActorValues =
 	[
 		with(StringComparer.OrdinalIgnoreCase),
-		"WorkshopFastTravel",
-		"WorkshopHideHappinessBarAV",
-		"WorkshopPlacementAllowWaterAV",
-		"WorkshopPlacementRestrictToDirtAV",
-		"WorkshopPlacementRestrictToWaterAV",
-		"WorkshopResourceObject",
-		"DLC01WorkshopResourceTargetActive",
-		"DLC02WorkshopCheering",
-		"DLC02WorkshopWork24HoursFlag",
-		"DLC06WorkshopItemWantsAcousticSpaceAV",
-		"DLC06WorkshopReadyToKill",
-		"DLC04WorkshopRaiderGangValue",
+		"Safety", // "Defense" [AVIF:00000333]
+		"Beds", // [AVIF:00000334]
+		"Water", // [AVIF:00000332]
+		"PowerGenerated", // [AVIF:0000032E]
+		"PowerRadiation", // [AVIF:0000032F]
+		// "PowerRequired", // [AVIF:00000330]
+		"vendorIncome", // "Vendor Income" [AVIF:0010C847]
 	];
 
-	private static readonly WorkshopObjectRule[] WorkshopRules =
+	/// <summary>Editor IDs of WorkshopRating actor values to ignore.</summary>
+	private static readonly HashSet<string> WorkshopActorValuesIgnore =
 	[
-		new(ProblemType.ModuleInvalidWorkshopObject,
-			"These objects have [bad]no scripts attached[/bad].",
-			static o => o.Scripts is not { Count: > 0 }),
-
-		new(ProblemType.ModuleInvalidWorkshopObject,
-			"These objects [bad]do not use WorkshopObjectScript[/bad].",
-			static o => o is { Scripts: { Count: > 0 }, ObjectScript: null }),
-
-		new(ProblemType.ModuleInvalidWorkshopObject,
-			"These objects' [accent]WorkshopObjectScript[/accent] [bad]do not link the WorkshopParent quest[/bad].",
-			static o => o.ObjectScript is { } script &&
-			            script.Properties.FirstOrDefault(static p =>
-				            SameText(p.Name, "WorkshopParent")) is not IScriptObjectPropertyGetter
-			            {
-				            Object.IsNull: false,
-			            }),
+		with(StringComparer.OrdinalIgnoreCase),
+		"WorkshopRatingPopulation", // [AVIF:0012723E]
+		"WorkshopRatingPopulationRobots", // [AVIF:0012723F]
 	];
+
+	/// <summary>"Workshop Parent Quest" [QUST:0002058E], which every workshop script must link.</summary>
+	private static readonly FormKey WorkshopParentQuest = FormKey.Factory("02058E:Fallout4.esm");
 
 	/// <summary>Checks a module whose header was read successfully.</summary>
 	public static List<ModuleIssue> Check(ModuleCheckContext context, Module module)
@@ -274,10 +267,14 @@ public static class ModuleChecker
 		if (properties == null) return false;
 
 		foreach (var property in properties)
-			if (context.GetEditorId(property.ActorValue) is { } editorId &&
-			    (editorId.Contains("WorkshopRating", StringComparison.OrdinalIgnoreCase) ||
-			     WorkshopActorValues.Contains(editorId)))
+		{
+			if (context.GetEditorId(property.ActorValue) is not { } editorId) continue;
+			if (WorkshopActorValuesIgnore.Contains(editorId)) continue;
+
+			if (WorkshopActorValues.Contains(editorId) ||
+			    editorId.Contains("WorkshopRating", StringComparison.OrdinalIgnoreCase))
 				return true;
+		}
 
 		return false;
 	}
@@ -290,7 +287,7 @@ public static class ModuleChecker
 		// Failed: Light, Door (can't have properties)
 
 		var modKey = mod.ModKey;
-		var found = new List<string>?[WorkshopRules.Length];
+		var found = new List<string>();
 
 		foreach (var r in mod.Activators) CheckObject(r);
 		foreach (var r in mod.Containers) CheckObject(r);
@@ -300,40 +297,75 @@ public static class ModuleChecker
 		foreach (var r in mod.Npcs) CheckObject(r);
 		foreach (var r in mod.Terminals) CheckObject(r);
 
-		for (var i = 0; i < WorkshopRules.Length; i++)
-			if (found[i] is { Count: > 0 } items)
-				issues.Add(new ModuleIssue(WorkshopRules[i].Type,
-					Error,
-					string.Join(Environment.NewLine, InvalidWorkshopObjectSummary, WorkshopRules[i].Description),
-					ReportSolution,
-					items));
+		if (found.Count > 0)
+			issues.Add(new ModuleIssue(ProblemType.ModuleInvalidWorkshopObject,
+				Error, InvalidWorkshopObjectSummary, ReportSolution, found));
 
 		return;
 
 		void CheckObject(IMajorRecordGetter record)
 		{
-			if (ToWorkshopObject(record) is not { } workshopObject ||
-			    !HasWorkshopProperty(context, workshopObject.Properties)) return;
+			if (ToWorkshopObject(context, record) is not { } workshopObject ||
+			    !HasWorkshopProperty(context, workshopObject.Properties) ||
+			    workshopObject.ScriptUnverifiable) return;
 
-			var isOverride = record.FormKey.ModKey != modKey;
-
-			for (var i = 0; i < WorkshopRules.Length; i++)
-				if (WorkshopRules[i].IsBroken(workshopObject))
-					(found[i] ??= []).Add(Describe(context, record, isOverride));
+			if (workshopObject.Scripts.Count == 0 || !workshopObject.Scripts.Any(LinksWorkshopParent))
+				found.Add(Describe(context, record, record.FormKey.ModKey != modKey));
 		}
 	}
 
-	private static WorkshopObject? ToWorkshopObject(IMajorRecordGetter record) => record switch
+	/// <summary>Whether any property of the script, whatever its name, points at the WorkshopParent quest.</summary>
+	private static bool LinksWorkshopParent(IScriptEntryGetter script) =>
+		script.Properties.Any(static p =>
+			p is IScriptObjectPropertyGetter { Object.FormKey: var quest } && quest == WorkshopParentQuest);
+
+	private static WorkshopObject? ToWorkshopObject(ModuleCheckContext context, IMajorRecordGetter record) =>
+		record switch
+		{
+			IActivatorGetter r => From(r, r.Properties, r.VirtualMachineAdapter?.Scripts),
+			IContainerGetter r => From(r, r.Properties, r.VirtualMachineAdapter?.Scripts),
+			IFloraGetter r => From(r, r.Properties, r.VirtualMachineAdapter?.Scripts),
+			IFurnitureGetter r => From(r, r.Properties, r.VirtualMachineAdapter?.Scripts),
+			IMovableStaticGetter r => From(r, r.Properties, r.VirtualMachineAdapter?.Scripts),
+			ITerminalGetter r => From(r, r.Properties, r.VirtualMachineAdapter?.Scripts),
+			INpcGetter r => FromNpc(context, r),
+			_ => null,
+		};
+
+	private static WorkshopObject From(IMajorRecordGetter record, IReadOnlyList<IObjectPropertyGetter>? properties,
+		IReadOnlyList<IScriptEntryGetter>? scripts) =>
+		new(record, properties, scripts ?? [], false);
+
+	/// <summary>
+	///     Gathers an NPC's scripts, including those inherited through its chain of script templates.
+	///     Unresolvable templates (missing or leveled) are marked unverifiable to avoid false positives.
+	/// </summary>
+	private static WorkshopObject FromNpc(ModuleCheckContext context, INpcGetter npc)
 	{
-		IActivatorGetter r => WorkshopObject.From(r, r.Properties, r.VirtualMachineAdapter?.Scripts),
-		IContainerGetter r => WorkshopObject.From(r, r.Properties, r.VirtualMachineAdapter?.Scripts),
-		IFloraGetter r => WorkshopObject.From(r, r.Properties, r.VirtualMachineAdapter?.Scripts),
-		IFurnitureGetter r => WorkshopObject.From(r, r.Properties, r.VirtualMachineAdapter?.Scripts),
-		IMovableStaticGetter r => WorkshopObject.From(r, r.Properties, r.VirtualMachineAdapter?.Scripts),
-		INpcGetter r => WorkshopObject.From(r, r.Properties, r.VirtualMachineAdapter?.Scripts),
-		ITerminalGetter r => WorkshopObject.From(r, r.Properties, r.VirtualMachineAdapter?.Scripts),
-		_ => null,
-	};
+		List<IScriptEntryGetter> scripts = [];
+		HashSet<FormKey> visited = [];
+		var unverifiable = false;
+		var current = npc;
+
+		while (visited.Add(current.FormKey))
+		{
+			if (current.VirtualMachineAdapter?.Scripts is { } own) scripts.AddRange(own);
+
+			if (!current.UseTemplateActors.HasFlag(Npc.TemplateActorType.Script) ||
+			    current.TemplateActors is not { ScriptTemplate.IsNull: false } actors)
+				break;
+
+			if (!context.TryResolveNpc(actors.ScriptTemplate, out var template))
+			{
+				unverifiable = true;
+				break;
+			}
+
+			current = template;
+		}
+
+		return new WorkshopObject(npc, npc.Properties, scripts, unverifiable);
+	}
 
 	private static string Describe(ModuleCheckContext context, IMajorRecordGetter record, bool isOverride)
 	{
@@ -348,17 +380,13 @@ public static class ModuleChecker
 	}
 
 	/// <summary>A workshop object to be checked against rules.</summary>
+	/// <param name="Scripts">Every script that applies, including those an NPC inherits from script templates.</param>
+	/// <param name="ScriptUnverifiable">An NPC's script template chain could not be followed.</param>
 	private readonly record struct WorkshopObject(
 		IMajorRecordGetter Record,
 		IReadOnlyList<IObjectPropertyGetter>? Properties,
-		IReadOnlyList<IScriptEntryGetter>? Scripts,
-		IScriptEntryGetter? ObjectScript)
-	{
-		public static WorkshopObject From(IMajorRecordGetter record,
-			IReadOnlyList<IObjectPropertyGetter>? properties, IReadOnlyList<IScriptEntryGetter>? scripts) =>
-			new(record, properties, scripts,
-				scripts?.FirstOrDefault(static scr => SameText(scr.Name, "WorkshopObjectScript")));
-	}
+		IReadOnlyList<IScriptEntryGetter> Scripts,
+		bool ScriptUnverifiable);
 
 	/// <summary>One way a workshop object can be set up wrong.</summary>
 	private sealed record WorkshopObjectRule(
