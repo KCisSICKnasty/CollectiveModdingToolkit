@@ -50,7 +50,7 @@ public class ModuleCheckerTests
 		return masterPath;
 	}
 
-	[Fact]
+	[RequiresFallout4]
 	public void WorkshopObjectTest_AllObjectsFlagged()
 	{
 		// EditorID of all objects is fixture_Control or fixture_N
