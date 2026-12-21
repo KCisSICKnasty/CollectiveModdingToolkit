@@ -181,8 +181,8 @@ public static class ModuleChecker
 		ReportSolution +
 		" [accent]Resaving the file[/accent] with [accent]Creation Kit[/accent] [i]might[/i] repair it.";
 
-	private const string InvalidWorkshopObjectSummary =
-		"This module adds workshop objects which are [warning]not properly set up[/warning], and [bad]will not function as intended[/bad]. These objects have [bad]no script linking the WorkshopParent quest[/bad].";
+	private const string InvalidWorkshopObjectDetail =
+		"These objects have [bad]no script linking the WorkshopParent quest[/bad].";
 
 	/// <summary>Editor IDs of workshop rating actor values, beyond those containing "WorkshopRating".</summary>
 	private static readonly HashSet<string> WorkshopActorValues =
@@ -299,7 +299,10 @@ public static class ModuleChecker
 
 		if (found.Count > 0)
 			issues.Add(new ModuleIssue(ProblemType.ModuleInvalidWorkshopObject,
-				Error, InvalidWorkshopObjectSummary, ReportSolution, found));
+				Error,
+				string.Join(Environment.NewLine,
+					$"This module adds [warning]{found.Count}[/warning] workshop objects which are [warning]not properly set up[/warning], and [bad]will not function as intended[/bad].",
+					InvalidWorkshopObjectDetail), ReportSolution, found));
 
 		return;
 
