@@ -20,7 +20,7 @@
 
 		<ApplicationIcon>Assets\Images\icon-cm-64.ico</ApplicationIcon>
 
-		<FileVersion>5.0</FileVersion>
+		<FileVersion>6.0</FileVersion>
 	</PropertyGroup>
 	<PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|AnyCPU'">
 		<OutputType>WinExe</OutputType>
