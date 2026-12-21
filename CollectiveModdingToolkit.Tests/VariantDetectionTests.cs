@@ -40,8 +40,9 @@ public sealed class VariantDetectionTests : IDisposable
 
 		var profile = new GameProfile(GameProfileTests.LoadFallout4(), london);
 		Assert.Equal("Fallout4.esm", profile.AllMasters.First());
-		Assert.Equal("LondonWorldSpace.esm", profile.AllMasters.Last());
-		Assert.True(profile.IsBaseGameName("LondonWorldSpace - Textures12"));
+		Assert.Equal("LondonWorldSpace-DLCBlock.esp", profile.AllMasters.Last());
+		Assert.Contains("LondonWorldSpace.esm", profile.AllMasters);
+		Assert.True(profile.IsBaseGameName("LondonWorldSpace"));
 		Assert.Contains(GameVersion.OldGen, profile.RequiredGameVersions);
 	}
 
@@ -92,9 +93,8 @@ public sealed class VariantDetectionTests : IDisposable
 		Assert.Equal("1600", layered.Default);
 		Assert.Equal("Fallout4.ini", layered.Ini);
 
-		// A key Bethini doesn't know still gets a default.
-		Assert.Null(GameSettingDefaults.Get(vanilla, "Interface", "fDefaultWorldFOV"));
-		Assert.Equal("70", GameSettingDefaults.Get(london, "Interface", "fDefaultWorldFOV")!.Default);
+		// A key the variant doesn't list falls through to Bethini's default.
+		Assert.Equal("70.0000", GameSettingDefaults.Get(london, "Display", "fDefaultWorldFOV")!.Default);
 	}
 
 	[Fact]

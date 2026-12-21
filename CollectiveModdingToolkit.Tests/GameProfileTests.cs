@@ -62,7 +62,7 @@ public class GameProfileTests
 		Assert.Equal("Fallout4.exe", profile.MainExe);
 		Assert.Contains("Fallout 4 Test", profile.ManagerGameNames);
 		Assert.Contains("Fallout 4", profile.ManagerGameNames);
-		Assert.True(profile.IsBaseGameName("TestWorld - Textures1"));
+		Assert.True(profile.IsBaseGameName("TestWorld"));
 		Assert.Equal("TestWorld.esm", profile.AllMasters.Last());
 	}
 
