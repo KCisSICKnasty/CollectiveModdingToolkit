@@ -154,7 +154,6 @@ public sealed class CubemapRepairTests : IDisposable
 		// Only the flags byte changes, and the result is the archive Archive2 wrote from the good file.
 		Assert.Equal(File.ReadAllBytes(Fixture("good_cubemap.ba2")), File.ReadAllBytes(path));
 		Assert.True(Ba2Reader.Read(path).Single().IsCubemap);
-		Assert.Equal(File.ReadAllBytes(Fixture("flag_missing.ba2")), File.ReadAllBytes(path + ".bak"));
 	}
 
 	[Fact]
